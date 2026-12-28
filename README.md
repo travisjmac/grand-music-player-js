@@ -14,11 +14,11 @@ The demo keeps files on this device. The small playback API below is independent
 
 ## Use on a page
 
-Copy `mp3-player.js` next to your page.
+Copy `grand-music-player.js` next to your page.
 
 ```html
 <div id="player"></div>
-<script src="mp3-player.js"></script>
+<script src="grand-music-player.js"></script>
 <script>
   const player = GrandMusicPlayer({ target: document.querySelector('#player') });
 </script>
@@ -58,7 +58,7 @@ Title fireworks use the track title or filename. Lyric bursts use the current ma
 
 ## Connect your own visuals
 
-The standalone player needs just `mp3-player.js`. The demo exposes its instance as `window.grandPlayer`. For either form, use the same analyser for all consumers. Call `getAnalyser()` during a user action to start or resume Web Audio. The player keeps a single route to the speakers and reuses the analyser across songs. It returns null if Web Audio is unavailable.
+The standalone player needs just `grand-music-player.js`. The demo exposes its instance as `window.grandPlayer`. For either form, use the same analyser for all consumers. Call `getAnalyser()` during a user action to start or resume Web Audio. The player keeps a single route to the speakers and reuses the analyser across songs. It returns null if Web Audio is unavailable.
 
 ```js
 // With your own Grand Backgrounds scene and Grand Fireworks instance:

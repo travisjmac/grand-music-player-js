@@ -1,4 +1,4 @@
-// The demo owns the controls. Embeds can still use mp3-player.js on its own.
+// The demo owns the controls. Embeds can still use grand-music-player.js on its own.
 const byId = id => document.getElementById(id);
 const video = document.createElement('video');
 video.playsInline = true;
