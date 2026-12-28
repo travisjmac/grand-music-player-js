@@ -6,18 +6,13 @@ function setupQueue(picker, openTrack) {
   const items = [
     'The-Unlocked-Mind.mp3',
     'Built-You-a-Sky.mp3',
-    'Called-It-Four-Weeks.mp3',
     'chaos-and-calm.mp3',
     'Four-Weeks.mp3',
-    'Hey-Dan-Ive-Got-the-Pencil-Out.mp3',
     'I-Still-Want-to-Build.mp3',
     'The-One-They-Call.mp3',
     'The-Price-of-Standing-Still.mp3',
     'The-Work-Was-Never-the-Weight.mp3',
-    'travis-and-joely-chaos-and-calm-old.mp3',
     'Wobbly-Windows-Dream-Big-ace.mp3',
-    'Wobbly-Windows-Dream-Big-upstep.mp3',
-    'Wobbly-Windows-Dream-Big-yue2.mp3',
     'You-Were-Losing-Me.mp3',
   ].map(name => ({ file: { name }, url: 'audio/' + name }));
   let current = 0;

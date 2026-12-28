@@ -1,6 +1,6 @@
 <h1 align="center"><img src="assets/grand-music-player-conductor.png" width="640" alt="Grand Music Player JS"></h1>
 
-Open the [live player](https://travisjmac.github.io/grand-music-player-js/) or serve this directory over HTTP. The playlist opens with 15 songs. Press Play or select a title. **Open files** replaces the playlist with your local files. Press Space with the page focused to play or pause.
+Open the [live player](https://travisjmac.github.io/grand-music-player-js/) or serve this directory over HTTP. The playlist opens with 10 songs. Press Play or select a title. **Open files** replaces the playlist with your local files. Press Space with the page focused to play or pause.
 
 The player code is [MIT licensed](LICENSE). [Demo recordings](audio/README.md) are excluded. The bundled jsmediatags library retains its [BSD license](vendor/jsmediatags.LICENSE.md).
 
