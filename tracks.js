@@ -1,0 +1,360 @@
+// Demo additions. Files and optional artwork stay in this browser.
+function setupTracks({ audio, openTrack, setCover, title }) {
+  const get = id => document.getElementById(id);
+  const words = get('words');
+  const message = get('message');
+  let current, cues = [], last = -1, lastWord = -1;
+
+  let source = '', mapping, mappedDuration;
+  let detected, needsTiming = false;
+  function readLyrics(text = '', transcript = current?.transcript) {
+    source = text;
+    detected = transcript;
+    const duration = audio.duration;
+    mappedDuration = duration;
+    const result = mapLyrics(text, duration, mapping?.profile);
+    needsTiming = !text.trim() || result.untimed || result.estimated;
+    if (transcript?.length) {
+      if (!text.trim()) {
+        result.cues = vocalCues(transcript);
+        result.timing = 'Whisper · English';
+      } else if (needsTiming && Number.isFinite(duration) && duration > 0) {
+        const matched = alignLyrics(result,transcript,duration,transcript === current?.transcript);
+        if (!matched) result.timing = 'Estimated · no match';
+      }
+    }
+    cues = result.cues;
+    last = -1;
+    words.replaceChildren();
+    get('timing').textContent = result.timing;
+    plain = cues.length ? '' : text;
+    if (!cues.length) words.textContent = plain || 'Add an LRC, VTT, SRT or text file to this track.';
+    words.scrollTop = 0;
+    displayLyrics();
+
+    if ((result.untimed || result.estimated) && current && Number.isFinite(duration) && duration > 0 && duration <= 900 && !mapping) {
+      const pending = mapping = {};
+      scanSong(current.file).then(profile => {
+        if (pending !== mapping || !profile) return;
+        pending.profile = profile;
+        if (source) readLyrics(source,detected);
+      }).catch(() => { /* Keep duration-based timing if decoding is unavailable. */ });
+    }
+  }
+  audio.addEventListener('durationchange', () => {
+    if (source && Number.isFinite(audio.duration) && audio.duration !== mappedDuration) readLyrics(source,detected);
+  });
+
+  // Text bursts need the current cue even with the lyrics panel closed.
+  function cueAt(t) {
+    let low = 0, high = cues.length;
+    while (low < high) {
+      const mid = (low + high) >> 1;
+      if (cues[mid].start <= t) low = mid + 1;
+      else high = mid;
+    }
+    const cue = cues[low-1];
+    if (!cue || t >= cue.end) return -1;
+    // During an instrumental gap inside a supplied line, clear every display.
+    if (cue.parts[0]?.end !== undefined) {
+      const i = cue.parts.findLastIndex(part => part.start <= t);
+      if (i < 0) return -1;
+      const end = cue.parts[i].end;
+      const next = cue.parts[i+1]?.start ?? cue.end;
+      if (t >= end && next-end > .65) return -1;
+    }
+    return low-1;
+  }
+  function lyricAt(t) {
+    if (!cues.length) return '';
+    const cue = cues[cueAt(t)];
+    return cue ? cue.parts.map(part => part.word).join('') : '';
+  }
+  const placement = get('placement');
+  const bar = get('lyricBar'), popup = get('floatingLyrics'), line = get('floatingLine'), stageText = get('showLine');
+  const frameButton = get('ghost');
+  let mirror, plain = '', spans = [], painted = -1;
+  function displayLyrics() {
+    const fullscreen = get('fullShow').checked && !get('fullShow').disabled;
+    const stageOption = placement.querySelector('[value=stage]');
+    stageOption.disabled = !fullscreen;
+    if (!fullscreen && placement.value === 'stage') placement.value = 'bar';
+    bar.hidden = placement.value !== 'bar' || (!cues.length && !plain);
+    popup.hidden = placement.value !== 'window';
+    stageText.hidden = placement.value !== 'stage' || !fullscreen;
+    mirror = !bar.hidden ? bar : !popup.hidden ? line : !stageText.hidden ? stageText : null;
+    for (const output of [bar,line,stageText]) output.replaceChildren();
+    if (mirror && !cues.length) {
+      mirror.textContent = plain || '';
+      mirror.scrollTop = 0;
+    }
+    painted = lastWord = -1;
+    spans = [];
+    sync();
+  }
+  placement.onchange = displayLyrics;
+  get('closeLyrics').onclick = () => { placement.value = 'bar'; displayLyrics(); };
+  frameButton.onclick = () => {
+    const faded = popup.classList.toggle('ghost');
+    frameButton.setAttribute('aria-pressed',String(faded));
+    frameButton.title = faded ? 'Restore frame' : 'Fade lyrics frame';
+    frameButton.setAttribute('aria-label',frameButton.title);
+  };
+  function sync() {
+    if (!cues.length) return;
+    const time = audio.currentTime;
+    const index = cueAt(time);
+    if (index !== last) {
+      lastWord = -1;
+      last = index;
+      words.replaceChildren();
+      if (index >= 0) {
+        const row = document.createElement('div');
+        row.className = 'current';
+        for (const part of cues[index].parts) {
+          const span = document.createElement('span');
+          span.textContent = part.word;
+          span.dataset.time = part.start;
+          span.tabIndex = 0;
+          span.setAttribute('role','button');
+          span.title = 'Seek to ' + clock(part.start);
+          row.append(span);
+        }
+        words.append(row);
+        words.scrollTop = 0;
+      }
+    }
+    if (mirror && painted !== index) {
+      painted = index;
+      mirror.replaceChildren();
+      spans = [];
+      if (index >= 0) {
+        const row = words.firstElementChild.cloneNode(true);
+        mirror.append(row);
+        spans = [...row.children];
+        mirror.scrollTop = 0;
+      }
+    }
+    if (index < 0) return;
+    const parts = cues[index].parts;
+    const singing = parts.findLastIndex(part => part.start <= time && (part.end === undefined || time < part.end));
+    if (singing === lastWord) return;
+    lastWord = singing;
+    for (const targets of [words.firstElementChild.children, spans]) {
+      for (const span of targets) span.classList.remove('lit','sing');
+      const span = targets[singing];
+      if (!span) continue;
+      span.classList.add('lit','sing');
+      const owner = span.closest('.synced,#words');
+      if (!owner?.clientHeight) continue;
+      owner.scrollTop = span.offsetTop - (owner.clientHeight - span.offsetHeight) / 2;
+    }
+  }
+  function seekWord(event) {
+    const word = event.target.closest('[data-time]');
+    if (!word || !Number.isFinite(audio.duration)) return;
+    event.preventDefault();
+    audio.currentTime = Math.max(0,Math.min(audio.duration,Number(word.dataset.time)));
+  }
+  for (const output of [words,bar,line,stageText]) {
+    output.addEventListener('click',seekWord);
+    output.addEventListener('keydown',event => {
+      if (event.key === 'Enter' || event.key === ' ') seekWord(event);
+    });
+  }
+
+  const auto = get('autoScan');
+  const scan = get('scanVocals');
+  const recognizer = setupTranscription((track,parts,done) => {
+    if (current !== track) return;
+    if (done) track.transcript = parts;
+    readLyrics(track.lyrics,parts || track.transcript);
+  });
+  function cancelScan() {
+    if (recognizer.busy) {
+      recognizer.stop('Scan cancelled.');
+      readLyrics(current?.lyrics);
+    }
+  }
+  function scanIfNeeded(track) {
+    if (track === current && auto.value !== 'manual' && needsTiming &&
+        !track.transcript && /[.]mp3$/i.test(track.file.name)) {
+      recognizer.start(track);
+    }
+  }
+  scan.onclick = () => {
+    if (recognizer.busy) cancelScan();
+    else recognizer.start(current);
+  };
+  auto.onchange = () => {
+    if (auto.value === 'manual') cancelScan();
+    else if (current && !scan.disabled) scanIfNeeded(current);
+  };
+  get('lyrics').ontoggle = () => { if (get('lyrics').open) sync(); };
+  displayLyrics();
+  audio.addEventListener('timeupdate', sync);
+  get('addText').onclick = () => get('textFile').click();
+  get('textFile').onchange = async event => {
+    const [file] = event.target.files;
+    event.target.value = '';
+    if (!file) return;
+    if (file.size > 512 * 1024) { get('timing').textContent = '512 KB maximum'; return; }
+    const track = current;
+    const text = await file.text();
+    if (current !== track) return;
+    recognizer.stop();
+    if (track) track.lyrics = text;
+    readLyrics(text);
+    if (track) scanIfNeeded(track);
+  };
+
+  function art(blob) {
+    if (current) current.cover = blob;
+    setCover(blob);
+  }
+  get('cover').onclick = get('chooseArt').onclick = () => get('art').click();
+  get('art').onchange = event => {
+    const [image] = event.target.files;
+    event.target.value = '';
+    if (image) art(image);
+  };
+  get('clearArt').onclick = () => art(null);
+
+  function select(item) {
+    const { file, saved, sidecar } = item;
+    recognizer.stop('English · Local processing · First use downloads Whisper');
+    scan.disabled = true;
+    mapping = null;
+    item.track ??= saved || { file, key: file.name + ':' + file.size + ':' + file.lastModified };
+    const track = current = item.track;
+    if (track.transcript) get('scanStatus').textContent = track.transcript.length + ' words detected';
+    get('save').disabled = true;
+    message.textContent = saved ? 'Playing a saved copy.' : 'Save this file in this browser.';
+    readLyrics(track.lyrics);
+    if (track.lyrics !== undefined) scanIfNeeded(track);
+    if (track.cover !== undefined) setCover(track.cover);
+    if (sidecar && !track.transcript && track.lyrics === undefined) {
+      sidecar.text().then(text => {
+        if (track !== current || track.lyrics !== undefined || track.transcript || !text.trim()) return;
+        recognizer.stop();
+        track.lyrics = text;
+        readLyrics(text);
+        scanIfNeeded(track);
+      }).catch(() => { if (track === current) message.textContent = 'Unable to read the lyrics file.'; });
+    }
+    if (!window.jsmediatags) {
+      if (!sidecar) scanIfNeeded(track);
+      return;
+    }
+    new jsmediatags.Reader(file).setTagsToRead(['title','artist','picture','lyrics','SYLT']).read({
+      onSuccess({ tags }) {
+        if (track !== current) return;
+        if (tags.title) track.songTitle = String(tags.title);
+        if (tags.title) title.textContent = [tags.title, tags.artist].filter(Boolean).join(' — ');
+        if (track.cover === undefined && tags.picture?.data) {
+          art(new Blob([new Uint8Array(tags.picture.data)], { type: tags.picture.format }));
+        }
+        if (sidecar || track.transcript || track.lyrics !== undefined) return;
+        const text = tags.lyrics?.lyrics || tags.lyrics;
+        if (typeof text === 'string') {
+          track.lyrics = text;
+          readLyrics(text);
+        }
+        if (tags.SYLT && file.size && !/<(?:\d+:)?\d+:\d+/.test(track.lyrics)) {
+          syncedLyrics(file).then(timed => {
+            if (current !== track || track.lyrics !== text || track.transcript) return;
+            if (!timed) return scanIfNeeded(track);
+            recognizer.stop();
+            track.lyrics = timed;
+            readLyrics(timed);
+          }).catch(() => scanIfNeeded(track));
+        } else scanIfNeeded(track);
+      },
+      onError() { if (!sidecar) scanIfNeeded(track); }
+    });
+  }
+
+  let database;
+  function store(mode, operation) {
+    database ??= new Promise((resolve, reject) => {
+      const request = indexedDB.open('grand-music-player', 1);
+      request.onupgradeneeded = () => request.result.createObjectStore('songs', { keyPath: 'key' });
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    return database.then(db => new Promise((resolve, reject) => {
+      const tx = db.transaction('songs', mode);
+      const request = operation(tx.objectStore('songs'));
+      tx.oncomplete = () => resolve(request.result);
+      tx.onabort = () => reject(tx.error);
+    }));
+  }
+  async function list() {
+    try {
+      const keys = await store('readonly', songs => songs.getAllKeys());
+      get('savedCount').textContent = keys.length;
+      get('tracks').replaceChildren();
+      for (const key of keys) {
+        const row = document.createElement('li');
+        const load = document.createElement('button');
+        load.textContent = key.replace(/:\d+:\d+$/, '');
+        load.onclick = async () => {
+          const song = await store('readonly', songs => songs.get(key)).catch(() => null);
+          if (song) openTrack(song.file, song);
+          else message.textContent = 'Saved file unavailable.';
+        };
+        const remove = document.createElement('button');
+        remove.textContent = 'Remove';
+        remove.setAttribute('aria-label', 'Remove saved copy of ' + load.textContent);
+        remove.onclick = async () => {
+          try {
+            await store('readwrite', songs => songs.delete(key));
+            message.textContent = 'Saved copy removed.';
+            await list();
+          } catch { message.textContent = 'Unable to remove this copy.'; }
+        };
+        row.append(load, remove);
+        get('tracks').append(row);
+      }
+    } catch { message.textContent = 'Storage unavailable. Try localhost.'; }
+  }
+  get('save').onclick = async () => {
+    const item = current;
+    if (!item) return;
+    get('save').disabled = true;
+    try {
+      await store('readwrite', songs => songs.put(item));
+      if (item === current) message.textContent = 'Saved in this browser.';
+      await list();
+    } catch { message.textContent = 'Could not save. Check browser storage space.'; }
+    finally { if (current === item) get('save').disabled = false; }
+  };
+  list();
+
+  const root = document.documentElement;
+  const prefs = {
+    skin(input) { root.dataset.skin = input.value; get('skinName').textContent = input.selectedOptions[0].text; },
+    textSize(input) { root.style.setProperty('--scale',input.value / 100); },
+    highlight(input) { root.style.setProperty('--highlight',input.value); }
+  };
+  for (const [name, apply] of Object.entries(prefs)) {
+    const input = get(name);
+    const key = 'grand-player-' + name;
+    try {
+      const value = localStorage.getItem(key);
+      if (value && (input.type !== 'select-one' || [...input.options].some(o => o.value === value))) input.value = value;
+    } catch { /* Preferences are optional. */ }
+    input.oninput = () => {
+      apply(input);
+      try { localStorage.setItem(key,input.value); } catch { /* Session only. */ }
+    };
+    apply(input);
+  }
+
+  return {
+    select, sync, lyricAt,
+    songTitle: () => current?.songTitle || title.textContent,
+    ready(file) { if (current?.file === file) scan.disabled = get('save').disabled = false; },
+    failed() { recognizer.stop(); scan.disabled = true; mapping = null; current = null; get('save').disabled = true; readLyrics(); setCover(null); }
+  };
+}
