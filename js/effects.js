@@ -6,7 +6,13 @@ function setupVisuals(player, tracks) {
   let scene, show, unsubscribe;
   const sky = byId('sky');
   const sparks = byId('sparks');
-  function detonate(options) { show?.placeburst(options); }
+  function launchShell({x,y,...options}, duration=820) {
+    const width=sparks.clientWidth;
+    show.launchTo({
+      ...options, x:width*.5+(x-width*.5)*.55, y:sparks.clientHeight,
+      targetX:x, targetY:y, duration
+    });
+  }
   const preset = byId('showPreset');
   const fireStyle = byId('fireStyle');
   const shape = byId('shell');
@@ -47,9 +53,23 @@ function setupVisuals(player, tracks) {
   for (const key of types) shape.add(new Option(humanize(key),key));
   fireStyle.value = 'cinematic';
   heat.disabled = !window.GrandBackgrounds;
+  heat.add(new Option('Random duo · Overlay + morph','random-duo'));
+  const backgrounds = new Map();
+  if (window.GrandBackgrounds?.effects?.length) {
+    const group = document.createElement('optgroup');
+    group.label = 'Individual backgrounds';
+    for (const { slug, name, description } of GrandBackgrounds.effects) {
+      const option = new Option(name, 'effect:' + slug);
+      option.title = description;
+      group.append(option);
+      backgrounds.set(option.value, slug);
+    }
+    heat.append(group);
+  }
   preset.disabled = !window.GrandFireworks;
   let analyser, previewTimer, hits = 0, started = false;
-  let nextBurst = 8, nextWord = 16, previousWord = '', lastBurst = -Infinity;
+  let lastCue = null;
+  let nextBurst = 8, nextLyric = 16, lastBurst = -Infinity;
   let song, plan = [], nextEvent = 0;
   const flight = .6;
   function prepareShow() {
@@ -85,7 +105,7 @@ function setupVisuals(player, tracks) {
     stage.hidden = view.hidden = false;
     if (!scene) {
       scene = GrandBackgrounds.start({ ...config, target: sky });
-      if (analyser) scene.connectAudio(analyser);
+      if (analyser) scene.setAudio(response);
     } else {
       scene.set(config);
       scene.resume();
@@ -93,7 +113,16 @@ function setupVisuals(player, tracks) {
   }
   function changeHeat() {
     stopPreview();
-    const config = skyOptions[heat.value];
+    const effect = backgrounds.get(heat.value);
+    const duo = heat.value === 'random-duo';
+    const pool = [...backgrounds.values()];
+    const pick = () => pool.splice(Math.floor(Math.random()*pool.length),1)[0];
+    const config = duo ? {
+      speed: 38, response: [48,32,20],
+      layers: [[pick()], [pick(),'overlay',32,45]]
+    } : effect
+      ? { speed: 41, response: bands.map(input => Number(input.value)), layers: [[effect]] }
+      : skyOptions[heat.value];
     sky.hidden = !config;
     if (!config) {
       scene?.pause();
@@ -102,8 +131,15 @@ function setupVisuals(player, tracks) {
       bands.forEach((input,index) => { input.value = config.response[index]; });
       const groups = config.layers.map(([effect,blend = 'normal',transparency = 0,morph = 0,next], index) => {
         const layer = { effect, blend, transparency, morph, speed: config.speed, transition: 'morph', transitionDuration: 1500 };
+        if (duo) {
+          layer.effects = [...backgrounds.values()];
+          layer.order = 'shuffle';
+          layer.vary = true;
+          layer.colorCycle = true;
+        }
         if (next) layer.effects = [effect,next];
         const group = { group: 'layer' + index, backgrounds: [layer] };
+        if (duo) group.every = index === 0 ? [14,24] : [8,15];
         if (next) { group.every = 9 + index * 2; group.beats = 8 + index * 4; }
         return group;
       });
@@ -161,8 +197,8 @@ function setupVisuals(player, tracks) {
     seekShow();
     lastBurst = -Infinity;
     nextBurst = media.currentTime + (bursts.value === 'auto' ? .25 : 8);
-    nextWord = player.audio.currentTime + Number(gap.value);
-    previousWord = '';
+    lastCue = null;
+    nextLyric = player.audio.currentTime + Number(gap.value);
   }
   function changeShow() {
     stopPreview();
@@ -241,44 +277,57 @@ function setupVisuals(player, tracks) {
         // Converge on the accent together, even when the rockets fan out.
         const targetX = width * (amount === 3 ? .16 + i * .34 : x);
         const targetY = height * (middle ? .34 : .42 + Math.random() * .15);
-        if (event.delay > .08 && show.launchTo) {
-          show.launchTo({
-            ...options, x: width * (.5 + (x-.5)*.55), y: height,
-            targetX, targetY, duration: event.delay * 1000 / media.playbackRate
-          });
-        } else {
-          detonate({ ...options, x: targetX, y: targetY });
-        }
+        const duration=event.delay>.08 ? event.delay*1000/media.playbackRate : 820;
+        launchShell({...options,x:targetX,y:targetY},duration);
       } else {
-        detonate({
+        launchShell({
           ...options, x: width * (.5 + (x - .5) * (full.checked ? 1 : .6) + (Math.random() - .5) * .09),
           y: height * (.18 + Math.random() * .54)
         });
       }
     }
   }
+  // Alternate a quick pair, a three-shell run and a mirrored five-shell fan.
+  const salvos = [
+    [[.16,0],[.84,200]],
+    [[.14,0],[.5,180],[.86,360]],
+    [[.5,0],[.29,180],[.71,180],[.11,360],[.89,360]]
+  ];
+  let salvoIndex=0;
+  function frameText(isTitle) {
+    const width=sparks.clientWidth, height=sparks.clientHeight;
+    const salvo=salvos[salvoIndex++ % salvos.length];
+    for(const [x,delay] of salvo){
+      const center=x===.5;
+      launchShell({
+        x:width*x, y:height*(center ? (isTitle ? .46 : .16) : .29),
+        radius:Math.min(width*.11,height*.14), density:.7,
+        type:shape.value==='mixed' ? types[Math.floor(Math.random()*types.length)] : shape.value,
+        sound:false
+      },760+delay);
+    }
+  }
   function write(text, isTitle) {
     if (!show || sparks.hidden || !text || document.hidden) return;
     const large = full.checked;
-    const tilt = isTitle ? 0 : (Math.random() - .5) * (large ? 50 : 18);
+    const message = isTitle ? String(text).slice(0,72) : text;
+    // Let the renderer wrap the entire cue, including long lines on phones.
+    const width = sparks.clientWidth, height = sparks.clientHeight;
+    const fontSize = Math.round(Math.max(24, Math.min(180, width * .085, height * .14)));
+    const lineLength = Math.max(12, Math.min(26, Math.round(width * 1.5 / fontSize)));
     const options = {
       enabled: true, exclusive: false, synchronizeExplosions: false,
-      maxWidth: isTitle ? .8 : .36, maxLines: isTitle ? 2 : 1,
-      horizontalPosition: isTitle ? .5 : .16 + Math.random() * .68,
-      verticalPosition: large ? (isTitle ? .13 : (Math.random() < .5 ? .12 : .86) + Math.random() * .045) : .46,
-      tilt, fontSize: large ? 76 : 24, holdDuration: isTitle ? 1800 : 950,
+      maxWidth: isTitle ? .8 : .9,
+      maxLines: isTitle ? 2 : message.split(/\s+/).length,
+      maxCharacters: isTitle ? 72 : message.length,
+      maxCharactersPerLine: isTitle ? Math.max(24,lineLength) : lineLength,
+      horizontalPosition: .5,
+      verticalPosition: large ? (isTitle ? .13 : .76) : .46,
+      tilt: 0, fontSize, holdDuration: isTitle ? 1800 : 2300,
       colors: ['#ffe281','#ffffff']
     };
-    show.launchText(String(text).slice(0,72),options).catch(error => console.warn('Text effect unavailable',error));
-  }
-  function lyric(time) {
-    const line = tracks.lyricAt(time);
-    const words = line.match(/[\p{L}\p{N}][\p{L}\p{M}\p{N}'’-]*/gu) || [];
-    const pool = words.filter(word => word.length > 2 && word !== previousWord);
-    if (!words.length) return;
-    const list = pool.length ? pool : words;
-    previousWord = list[Math.floor(Math.random() * list.length)];
-    write(previousWord,false);
+    frameText(isTitle);
+    show.launchText(message,options).catch(error => console.warn('Text effect unavailable',error));
   }
   function onBeat({ strength }) {
     if (!show || sparks.hidden || !Number(bursts.value)) return;
@@ -310,8 +359,16 @@ function setupVisuals(player, tracks) {
       burst(.9);
       nextBurst = t + 8;
     }
-    if (['both','lyrics'].includes(captions.value) && t >= nextWord) {
-      if (tracks.lyricAt(t)) { lyric(t); nextWord = t + Number(gap.value); }
+    if (!['both','lyrics'].includes(captions.value)) return;
+    const everyLine = gap.value === 'every';
+    const cue = everyLine ? tracks.lyricStart(t) : null;
+    if (everyLine ? cue !== null && cue !== lastCue : t >= nextLyric) {
+      const line = tracks.lyricAt(t).trim().replace(/\s+/g,' ');
+      if (line) {
+        write(line.toUpperCase(),false);
+        if (everyLine) lastCue = cue;
+        else nextLyric = t + Number(gap.value);
+      }
     }
   }
   let lastTime = 0;
@@ -333,18 +390,69 @@ function setupVisuals(player, tracks) {
   });
   media.addEventListener('timeupdate',follow);
 
+  // Use the spectrum already sampled by the player. A steady midrange floor
+  // keeps sparse bass notes from repeatedly stopping and starting the flow.
+  const response = { bass: 0, mid: 0, treble: 0, beat: 0, level: 0 };
+  // Let isolated accents drift by. Repeated strong attacks tighten the response.
+  let pulseRate=0, lastPulse=-Infinity, envelope=0;
+  let edges, previousFrame = 0, accent = 0;
+  function resetResponse() {
+    pulseRate=envelope=0;
+    lastPulse=-Infinity;
+    previousFrame = accent = 0;
+    for (const key of Object.keys(response)) response[key] = 0;
+    if (!previewTimer && !sky.hidden) scene?.setAudio(response);
+  }
+  function driveBackground(bins, now) {
+    if (!scene || sky.hidden || previewTimer || !edges) return;
+    const dt = previousFrame ? Math.min(.1,(now - previousFrame) / 1000) : 1 / 60;
+    previousFrame = now;
+    function band(i) {
+      const start = edges[i], stop = edges[i+1];
+      let sum = 0;
+      for (let k = start; k < stop; k++) sum += bins[k];
+      return sum / Math.max(1,stop-start) * (100 / 255);
+    }
+    const low = band(0), mid = band(1), high = band(2);
+    const energy=.6*low+.4*mid;
+    pulseRate*=Math.exp(-dt/3);
+    if(energy>38 && energy>envelope+9 && now-lastPulse>260){
+      pulseRate+=1/3;
+      lastPulse=now;
+    }
+    envelope+=(energy-envelope)*(1-Math.exp(-dt/.18));
+    const drive=Math.max(0,Math.min(1,(pulseRate-.85)/1.35));
+    function smooth(value, target) {
+      const seconds = target > value ? .65-.49*drive : 1.25-.83*drive;
+      return value + (target - value) * (1 - Math.exp(-dt / seconds));
+    }
+    // Ease strong attacks into a small pulse rather than flashing on every
+    // tiny variation in a quiet band. Fireworks still get the original beats.
+    const attack = Math.max(low - response.bass, mid - response.mid);
+    accent = Math.max(accent * Math.exp(-dt / .32),Math.min(50, Math.max(0,attack - 12) * 1.4));
+    response.beat = smooth(response.beat,accent*(.15+.85*drive));
+    response.bass = smooth(response.bass,Math.max(low,mid * .55));
+    response.mid = smooth(response.mid,mid);
+    response.treble = smooth(response.treble,high);
+    response.level = .35 * response.bass + .5 * response.mid + .15 * response.treble;
+    scene.setAudio(response);
+  }
+  media.addEventListener('pause', resetResponse);
+  media.addEventListener('trackchange', resetResponse);
+
   function listen(input) {
     if (input === analyser) return;
     analyser = input;
-    scene?.connectAudio(input);
+    const hz = input.context.sampleRate / input.fftSize;
+    edges = [25,160,2200,11000].map(f => Math.min(input.frequencyBinCount,Math.max(1,Math.round(f/hz))));
+    resetResponse();
   }
   function stopPreview() {
     if (!previewTimer) return;
     clearInterval(previewTimer);
     previewTimer = null;
     preview.textContent = 'Preview effects';
-    if (analyser) scene?.connectAudio(analyser);
-    else scene?.setAudio(null);
+    scene?.setAudio(analyser ? response : null);
   }
   preview.onclick = () => {
     if (previewTimer) return stopPreview();
@@ -376,7 +484,7 @@ function setupVisuals(player, tracks) {
     controls();
   }
   return {
-    listen, stopPreview, destroy, off, setBackground, scope, follow,
+    listen, driveBackground, stopPreview, destroy, off, setBackground, scope, follow,
     get background() { return scene; },
     get fireworks() { return show; }
   };

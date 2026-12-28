@@ -1,7 +1,7 @@
 // Keep supplied timing anchors. Fill only the gaps between them.
 function mapLyrics(text, duration, profile) {
   const time = value => value.replace(',', '.').split(':').reduce((sum, part) => sum * 60 + Number(part), 0);
-  const offset = Number(text.match(/\[offset:\s*([+-]?\d+)\]/i)?.[1] || 0) / 1000;
+  const offset = -Number(text.match(/\[offset:\s*([+-]?\d+)\]/i)?.[1] || 0) / 1000;
   const lines = text.replace(/\r/g, '').trim().split('\n');
   const cues = [];
   const plain = [];

@@ -70,10 +70,11 @@ async function openTrack(item, autoplay = true) {
     transport('Loading');
     title.textContent = item.file.name.replace(/[.]mp3$/i, '');
     try {
-      const response = await fetch(item.url);
+      const [response, text] = await Promise.all([fetch(item.url), demoText(item)]);
       if (!response.ok) throw new Error('Track unavailable');
       const blob = await response.blob();
       if (request !== selection) return;
+      if (text) item.sidecar = new Blob([text], { type: 'text/plain' });
       item.file = new File([blob], item.file.name, { type: 'audio/mpeg', lastModified: 0 });
     } catch {
       if (request === selection) {
@@ -161,6 +162,7 @@ setupEffectsWindow(byId('effectsWindow'));
 movePlayer(byId('floatingLyrics'), 'grand-lyrics-position');
 const visuals = setupVisuals(player, {
   songTitle: () => tracks.songTitle(),
+  lyricStart: time => tracks.lyricStart(time),
   lyricAt: time => tracks.lyricAt(time)
 });
 window.grandPlayerEffects = visuals;
@@ -199,8 +201,9 @@ function enableAnalysis() {
   bins ??= new Uint8Array(analyser.frequencyBinCount);
   visuals.listen(analyser);
 }
-function sample() {
+function sample(now) {
   analyser.getByteFrequencyData(bins);
+  visuals.driveBackground(bins, now);
   spectrum(bins);
   tracks.sync();
   visuals.follow();

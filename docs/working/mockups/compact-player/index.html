@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Grand Music Player JS · Website samples</title>
+<link rel="stylesheet" href="samples.css"><link rel="stylesheet" href="flow.css"><link rel="stylesheet" href="inline.css"><link rel="stylesheet" href="dock.css"><link rel="stylesheet" href="fan.css"><link rel="stylesheet" href="geometry.css"><link rel="stylesheet" href="resting.css"><link rel="stylesheet" href="normal.css"></head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="play" viewBox="0 0 24 24"><path d="M6 3.8Q6 2 7.9 3L21 11q1.5 1 0 2L7.9 21Q6 22 6 20Z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path d="M8 5V19M16 5V19" stroke-width="5"/></symbol>
+<symbol id="next" viewBox="0 0 24 24"><path d="M4 5 15 12 4 19Z" fill="currentColor" stroke="none"/><path d="M18 5V19" stroke-width="3"/></symbol>
+<symbol id="volume" viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z" fill="currentColor"/><path d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/></symbol>
+<symbol id="list" viewBox="0 0 24 24"><path d="M3 6h1m4 0h13M3 12h1m4 0h13M3 18h1m4 0h13" stroke-width="2.2"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+</defs></svg>
+<header><div class="identity"><i></i><i></i><i></i><i></i><i></i></div>Grand Music Player <b>JS</b><span>Website embeds</span></header>
+<div id="effectsWindow" hidden aria-hidden="true"><div id="stage" hidden><div id="sky"></div><div id="sparks"></div></div></div>
+<main><div class="layout-tools"><label class="global-visual"><input type="checkbox"> Visualizer</label><button id="layoutBtn" aria-expanded="false" aria-controls="modes">Layout <strong>Cover Flow</strong> ▾</button>
+<div id="modes" hidden></div></div><section id="coverflow">
+<div class="album-story">
+<div class="story-art"><img alt=""></div>
+<div class="story-copy"><span>Listening notes</span><h1></h1><p></p></div>
+</div>
+<button id="coverStyle" aria-pressed="false" title="Switch to Mini Shelf">3D Cover Flow</button><div id="flow"><div class="rack">
+<button class="arrow backward" aria-label="Previous page"><svg viewBox="0 0 24 24"><path d="M15 5 8 12 15 19"/></svg></button>
+<div class="shelf" aria-label="Album covers"></div>
+<button class="arrow forward" aria-label="Next page"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+</div><button class="dock-handle" aria-controls="dock-controls" aria-expanded="false" aria-label="Show playback controls"><span></span></button><div class="flow-footer" id="dock-controls" inert>
+  <button class="toggle" aria-label="Play"></button>
+  <button class="now" title="Show current cover"></button>
+  <span class="time at"></span>
+  <input type="range" class="flow-seek" min="0" step="0.1" value="0" aria-label="Song progress">
+  <span class="time length"></span>
+  <div class="sound"><button class="flow-mute" aria-label="Mute"></button><input type="range" class="flow-volume" min="0" max="1" step=".01" aria-label="Volume"></div>
+  <span class="count" aria-live="polite"></span>
+</div></div></section>
+<section id="inline"><h2>Inline player <small>236 px tall</small></h2>
+<div class="paper"><div class="article"><em>Listening notes</em><h1>The Unlocked Mind</h1>
+<div class="inline-anchor"><div class="player inline" data-song="0"></div></div>
+<article class="listening-copy">
+  <h3>Listening through the intro</h3>
+  <p>Start with the cover and give the opening a little room. When the voice comes in, the gold highlight follows each word. Listen for the small spaces between phrases and the way the backing changes around them.</p>
+  <p>On a second listen, try following one instrument through the whole recording. Where does it first appear? Where does it fall away? The quieter moments can make the next entrance feel bigger.</p>
+  <h3>Following the arrangement</h3>
+  <p>Listen for what changes when a familiar section comes back. A second voice, a longer pause or a different rhythm can give the same line a different feeling.</p>
+  <p>Try the same passage with the visualizer switched on. Watch the movement behind the page as the sound builds, then turn it off and listen again.</p>
+  <h3>Next in the playlist</h3>
+  <p>The playlist lets you move straight to another recording. Use the small arrow in the dock to return to the full player and explore the other songs.</p>
+</article></div></div></section>
+<section><h2>Floating bar <small>64 px tall</small></h2>
+<div class="hero"><div class="mast"><strong>Travis MacDonald</strong><span>Music &nbsp; &nbsp; Journal &nbsp; &nbsp; About</span></div>
+<div class="player floating" data-song="1"></div></div></section>
+<section><h2>Sidebar playlist <small>320 px wide</small></h2>
+<div class="side"><div class="feature"><em>Featured recording</em><h1>Chaos and Calm</h1><p>Travis MacDonald</p></div><div class="player widget" data-song="2"></div></div></section>
+<section id="normal" hidden>
+<h2>Normal <small>Grand Music Player JS</small></h2>
+
+
+<div class="normal player">
+<div class="n-head"><strong>Grand Music Player <b>JS</b></strong><button class="advanced" aria-controls="advancedPanel" aria-expanded="false">Advanced</button><button class="minimize" aria-label="Minimize player" title="Minimize player">−</button><button class="maximize" aria-pressed="false" title="Full-screen visualizer">Maximize ↗</button></div>
+<button class="bar-position" aria-label="Move to bottom right" title="Move to bottom right"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 16h8" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>
+<button class="bar-restore" title="Restore player" aria-label="Restore player">↗</button>
+<div class="n-display"><img class="normal-art" alt=""><div class="n-info"><div class="n-status"><span class="normal-state"></span><span class="clock"></span></div>
+<strong class="normal-name"></strong><div class="normal-artist"></div><canvas width="640" height="90" aria-label="Spectrum"></canvas></div></div>
+<div class="normal-line"></div>
+<input class="normal-seek" type="range" min="0" step=".01" aria-label="Seek">
+<div class="n-controls">
+<button class="previous" aria-label="Previous track"><svg><use href="#next"/></svg></button>
+<button class="play" aria-label="Play"></button>
+<button class="stop" aria-label="Stop"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" fill="currentColor"/></svg></button>
+<button class="next" aria-label="Next track"><svg><use href="#next"/></svg></button>
+<button class="normal-repeat" aria-pressed="false" aria-label="Repeat">↻</button>
+<label><button class="normal-mute" aria-label="Mute"><svg><use href="#volume"/></svg></button><input class="normal-volume" type="range" min="0" max="1" step=".01" aria-label="Volume"></label>
+</div>
+<div class="n-options"><button class="normal-list-toggle" aria-expanded="false">Playlist</button><label class="visual-switch"><input type="checkbox"> Visualizer</label><select class="mode" aria-label="Website effects"><option value="both">Random duo + Fireworks</option><option value="background">Random duo only</option><option value="fireworks">Fireworks only</option></select></div>
+<div class="normal-list" hidden></div>
+</div></section></main>
+<aside id="advancedPanel" hidden aria-label="Advanced visualizer settings"><header>Advanced visualizer<button aria-label="Close advanced settings">×</button></header>
+<div hidden><button id="closeEffects"></button><div id="largeSpectrum"></div><select id="placement"></select></div>
+        <div class="effects">
+          <div class="choices">
+            <label>Grand Backgrounds JS
+              <select id="heat">
+                <option value="off" selected>Off</option>
+                <optgroup label="Presets">
+                  <option value="cool">Cool</option>
+                <option value="mild">Mild</option>
+                <option value="medium">Medium</option>
+                <option value="hot">Hot</option>
+                <option value="insane">Insane</option>
+                </optgroup>
+                <option value="custom" hidden disabled>Custom scene</option>
+              </select>
+            </label>
+            <label>Grand Fireworks JS
+              <select id="showPreset">
+                <option value="off" selected>Off</option>
+                <option value="classy">Cinematic</option>
+                <option value="slow">Slow Burn</option>
+                <option value="beat">Beat Drop</option>
+                <option value="show">The Real Show</option>
+                <option value="crazy">Crazy</option>
+              </select>
+            </label>
+          </div>
+          <label class="stageChoice"><input id="fullShow" type="checkbox" disabled> Full-screen show</label>
+          <p id="effectNote" role="status"></p>
+          <div id="tweaks">
+            <div class="choices">
+              <label>Fireworks style<select id="fireStyle"></select></label>
+              <label>Firework shape<select id="shell"><option value="mixed">Mixed</option></select></label>
+              <label>Timing<select id="bursts">
+                <option value="auto" selected>Follow song</option>
+                <option value="1">Every beat</option><option value="2">Every 2 beats</option>
+                <option value="4">Every 4 beats</option><option value="8">Every 8 beats</option>
+                <option value="timer">Every 8 seconds</option>
+              </select></label>
+              <label>Text fireworks<select id="captions">
+                <option value="both">Title &amp; lyrics</option><option value="title">Title only</option>
+                <option value="lyrics">Lyrics only</option><option value="off">Off</option>
+              </select></label>
+              <label>Burst size <output></output><input type="range" id="radius" min="60" max="360" step="10" value="180"></label>
+              <label>Bursts per launch <output></output><input type="range" id="cluster" min="1" max="5" value="1"></label>
+              <label>Lyric fireworks timing<select id="wordGap"><option value="every">Every line</option><option value="8">Every 8 seconds</option><option value="16" selected>Every 16 seconds</option><option value="24">Every 24 seconds</option><option value="32">Every 32 seconds</option></select></label>
+            </div>
+          <div class="mix">
+            <label>Bass <output>60</output><input type="range" id="bass" value="60" aria-label="Bass response"></label>
+            <label>Mid <output>30</output><input type="range" id="mid" value="30" aria-label="Mid response"></label>
+            <label>Treble <output>20</output><input type="range" id="treble" value="20" aria-label="Treble response"></label>
+          </div>
+          </div>
+          <footer><button hidden id="customize" aria-expanded="false" aria-controls="tweaks">Customize</button><button id="reset">Off</button><button id="preview">Preview effects</button></footer>
+        </div></aside>
+<script src="inline-timing.js"></script><script src="samples.js"></script><script src="https://cdn.jsdelivr.net/gh/travisjmac/grand-backgrounds-js@v1.1.0/dist/GrandBackgrounds.min.js" integrity="sha384-45yCqubGPszpHTwBj+de3gbpqwYQ8lFFgIUo/By+eUFOQI77hw77nCmFCnxx6Q57" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/gh/travisjmac/grand-fireworks-js@v1.11.1/dist/GrandFireworks.min.js" integrity="sha384-Bpavq5fEnbqmnGGzj55Ka2x+aE1FVfJfZPUhUmXpF/1/dUnXi5uPjhwy5nuORsOx" crossorigin="anonymous"></script>
+<script src="levels.js"></script><script src="inline.js"></script><script src="coverflow.js"></script><script src="titlebar.js"></script><script src="../../../../js/song-analysis.js"></script><script src="../../../../js/effects.js"></script><script src="advanced.js"></script><script src="normal.js"></script><script src="layouts.js"></script><script src="dock.js"></script></body></html>

@@ -1,4 +1,17 @@
 // The queue belongs to this listening session. Saved copies stay independent.
+// Reuse the same small timing file for the playlist reader and playback.
+async function demoText(item) {
+  if (!item.url) return '';
+  if (item.timedText === undefined) {
+    item.timedText = fetch(item.url.replace(/[.]mp3$/i,'.lrc'))
+      .then(response => response.ok ? response.text() : '')
+      .catch(() => '');
+  }
+  const text = await item.timedText;
+  if (!text) delete item.timedText;
+  return text;
+}
+
 function setupQueue(picker, openTrack) {
   const get = id => document.getElementById(id);
   const list = get('playlist');
@@ -47,7 +60,112 @@ function setupQueue(picker, openTrack) {
     get(id).ontoggle = () => button.setAttribute('aria-expanded', String(get(id).open));
   }
 
+  let dragging, trigger;
+  const menu = get('trackMenu');
+  const details = get('trackDetails');
+  menu.addEventListener('toggle', () => {
+    if (!menu.matches(':popover-open')) trigger?.setAttribute('aria-expanded','false');
+  });
+
+  function move(item, destination) {
+    const from = items.indexOf(item);
+    if (from < 0) return;
+    const playing = items[current];
+    items.splice(from,1);
+    const to = destination > from ? destination - 1 : destination;
+    items.splice(to,0,item);
+    current = items.indexOf(playing);
+    render();
+    reveal(to);
+    list.children[to].querySelector('.track-options').focus({ preventScroll: true });
+  }
+
+  async function showDetails(item, lyrics) {
+    const body = get('detailBody');
+    const site = get('detailSite');
+    get('detailHeading').textContent = lyrics ? 'Lyrics' : 'Song info';
+    get('detailSong').textContent = item.track?.songTitle || item.file.name.replace(/[.][^.]+$/, '');
+    site.hidden = true;
+    site.removeAttribute('href');
+    body.textContent = 'Loading…';
+    details.showModal();
+    try {
+      if (lyrics) {
+        let text = item.track?.lyrics ?? item.saved?.lyrics ?? await item.sidecar?.text();
+        if (!text && item.track?.transcript) text = item.track.transcript.map(p => p.word).join(' ');
+        if (!text && item.url) text = await demoText(item);
+        if (!text && !item.url && window.jsmediatags) {
+          const file = item.file instanceof Blob ? item.file : await fetch(item.url).then(r => {
+            if (!r.ok) throw new Error();
+            return r.blob();
+          });
+          const tags = await new Promise((resolve,reject) => new jsmediatags.Reader(file)
+            .setTagsToRead(['lyrics','TXXX']).read({ onSuccess: data => resolve(data.tags), onError: reject }));
+          text = tags.lyrics?.lyrics || tags.lyrics;
+        }
+        if (details.open && item === detailItem) body.textContent = text
+          ? String(text).replace(/(?:\[|<)(?:\d+:)?\d+:\d+(?:[.,]\d+)?(?:\]|>)/g,'').trim()
+          : 'No lyrics available for this song.';
+      } else {
+        const info = item.info;
+        body.textContent = info.description || '';
+        if (info.url) {
+          site.href = info.url;
+          site.hidden = false;
+        }
+      }
+    } catch {
+      if (item === detailItem) body.textContent = 'Could not read the lyrics for this song.';
+    }
+  }
+
+  let detailItem;
+  function showOptions(item, button) {
+    const index = items.indexOf(item);
+    if (index < 0) return;
+    trigger = button;
+    menu.replaceChildren();
+    function action(label, run, disabled = false) {
+      const control = document.createElement('button');
+      control.textContent = label;
+      control.disabled = disabled;
+      control.onclick = () => {
+        menu.hidePopover();
+        button.focus({ preventScroll: true });
+        run();
+      };
+      menu.append(control);
+    }
+    action('Play next', () => move(item,current + 1), index === current || index === current+1);
+    action('View lyrics', () => { detailItem = item; showDetails(item,true); });
+    if (item.info?.description) action('Song info', () => { detailItem = item; showDetails(item,false); });
+    if (item.info?.url) {
+      const link = document.createElement('a');
+      link.textContent = 'Song website ↗';
+      link.href = item.info.url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.onclick = () => menu.hidePopover();
+      menu.append(link);
+    }
+    action('Move to end', () => move(item,items.length), index === items.length-1);
+    action('Remove from playlist', () => {
+      items.splice(index,1);
+      if (index < current) current--;
+      render();
+      list.children[Math.min(index,items.length-1)]?.lastElementChild.focus();
+    }, index === current);
+    button.setAttribute('aria-expanded','true');
+    menu.showPopover();
+    const rect = button.getBoundingClientRect();
+    menu.style.left = Math.max(4,rect.right - menu.offsetWidth) + 'px';
+    menu.style.top = (rect.bottom + menu.offsetHeight < innerHeight ? rect.bottom : Math.max(4,rect.top-menu.offsetHeight)) + 'px';
+    menu.querySelector('button:enabled').focus({ preventScroll: true });
+  }
+
   function render() {
+    menu.hidePopover();
+    dragging = null;
     get('total').textContent = items.length;
     get('position').textContent = items.length ? (current + 1) + ' / ' + items.length : '';
     get('trim').disabled = current + 1 >= items.length;
@@ -63,18 +181,36 @@ function setupQueue(picker, openTrack) {
       track.onclick = () => start(index);
       if (index === current) track.setAttribute('aria-current','true');
       row.append(track);
-      if (index > current + 1) {
-        const next = document.createElement('button');
-        next.textContent = 'Play next';
-        next.onclick = () => {
-          items.splice(index,1);
-          items.splice(current + 1,0,item);
-          render();
-          list.children[current+1].firstChild.focus({ preventScroll: true });
-          reveal(current + 1);
-        };
-        row.append(next);
-      }
+      const options = document.createElement('button');
+      options.className = 'track-options';
+      options.textContent = '⋯';
+      options.setAttribute('aria-label', 'Options for ' + item.file.name);
+      options.setAttribute('aria-controls','trackMenu');
+      options.setAttribute('aria-expanded','false');
+      options.onclick = () => showOptions(item, options);
+      row.append(options);
+      row.draggable = true;
+      row.ondragstart = event => {
+        dragging = item;
+        event.dataTransfer.setData('text/plain', item.file.name);
+        event.dataTransfer.effectAllowed = 'move';
+      };
+      row.ondragover = event => {
+        if (!dragging || dragging === item) return;
+        event.preventDefault();
+        const rect = row.getBoundingClientRect();
+        row.dataset.drop = event.clientY < rect.top + rect.height / 2 ? 'before' : 'after';
+      };
+      row.ondragleave = () => delete row.dataset.drop;
+      row.ondrop = event => {
+        event.preventDefault();
+        if (dragging) move(dragging, index + Number(row.dataset.drop === 'after'));
+        dragging = null;
+      };
+      row.ondragend = () => {
+        dragging = null;
+        for (const target of list.children) delete target.dataset.drop;
+      };
       list.append(row);
     });
   }
@@ -94,12 +230,32 @@ function setupQueue(picker, openTrack) {
     adding = append;
     picker.click();
   }
-  picker.onchange = () => {
+  async function readInfo(file) {
+    if (!file || file.size > 512 * 1024) return;
+    try {
+      const text = (await file.text()).trim();
+      const info = /[.]json$/i.test(file.name) ? JSON.parse(text) : { description: text };
+      const description = typeof info?.description === 'string' ? info.description.trim() : '';
+      let url = '';
+      if (typeof info?.url === 'string' && /^https?:\/\//i.test(info.url.trim())) {
+        try { url = new URL(info.url).href; } catch { /* Keep the description. */ }
+      }
+      if (description || url) return { description, url };
+    } catch { /* A malformed optional sidecar must not prevent playback. */ }
+  }
+  let importId = 0;
+  picker.onchange = async () => {
+    const request = ++importId;
+    const infoFiles = new Map();
     const chosen = [];
     const lyrics = new Map();
     const stem = file => file.name.replace(/\.[^.]+$/, '').toLowerCase();
     for (const file of picker.files) {
-      if (/\.(lrc|vtt|srt|txt)$/i.test(file.name)) {
+      if (/\.info(?:\.txt|\.json)?$/i.test(file.name)) {
+        infoFiles.set(file.name.replace(/\.info(?:\.txt|\.json)?$/i,'').toLowerCase(), file);
+      } else if (/\.json$/i.test(file.name)) {
+        infoFiles.set(stem(file), file);
+      } else if (/\.(lrc|vtt|srt|txt)$/i.test(file.name)) {
         if (file.size <= 512 * 1024) lyrics.set(stem(file), file);
       } else {
         chosen.push({ file });
@@ -108,6 +264,10 @@ function setupQueue(picker, openTrack) {
     for (const item of chosen) item.sidecar = lyrics.get(stem(item.file));
     picker.value = '';
     if (!chosen.length) return;
+    await Promise.all(chosen.map(async item => {
+      item.info = await readInfo(infoFiles.get(stem(item.file)));
+    }));
+    if (request !== importId) return;
     if (!adding) items.length = 0;
     items.push(...chosen);
     if (items.length === chosen.length) start(0);
@@ -136,7 +296,7 @@ function setupQueue(picker, openTrack) {
       start(0, false);
     },
     saved(file, saved) {
-      items.push({ file, saved });
+      items.push({ file, saved, info: saved?.info });
       start(items.length-1);
       switchPanel('queue');
     },

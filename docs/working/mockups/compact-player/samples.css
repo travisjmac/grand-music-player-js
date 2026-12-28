@@ -1,0 +1,43 @@
+*{box-sizing:border-box}
+body{margin:0;background:#10121e;color:#f6f7ff;font:15px/1.4 "Segoe UI",sans-serif}
+header,main{width:min(1010px,94%);margin:auto}
+header{display:flex;align-items:center;gap:6px;padding:24px 0 4px;font-size:19px;font-weight:720;letter-spacing:-.6px}
+header b{color:#ffd65a}header span{margin-left:auto;font-size:13px;letter-spacing:0;color:#acb4cc;font-weight:500}
+.identity{display:flex;gap:3px;align-items:center;margin-right:5px}.identity i{width:4px;height:10px;background:#ffd65a;border-radius:3px}.identity i:nth-child(2){height:19px}.identity i:nth-child(3){height:26px}.identity i:nth-child(4){height:16px}
+main{padding-bottom:28px}h2{display:flex;align-items:baseline;gap:12px;font-size:16px;margin:19px 0 9px}small{font:12px Consolas,monospace;color:#acb4cc}
+.paper,.hero,.side{border-radius:14px;position:relative}
+.paper{background:#faf6eb;color:#202131;padding:26px 7% 32px}
+.article{margin:auto;max-width:780px}
+em{font:700 11px "Segoe UI",sans-serif;text-transform:uppercase;letter-spacing:2px;color:#906137}
+h1{font:normal 42px/1.05 Georgia,serif;margin:6px 0 19px;letter-spacing:-1.7px}
+.player{--accent:#ffda63;--surface:#15182b;--line:#5b647b;--ink:#f9fbff;--soft:#bbc3db;position:relative;color:var(--ink);background:var(--surface);display:flex;align-items:center;gap:13px;padding:12px 18px;border-radius:12px;font:14px/1.3 "Segoe UI",sans-serif;box-shadow:0 6px 16px #0002}
+.art{width:60px;height:60px;border-radius:7px;object-fit:cover;flex:none}
+.meta{min-width:0;display:grid;gap:4px}.meta strong,.meta span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.meta span{color:var(--soft);font-size:12px}
+button{background:none;color:inherit;display:inline-grid;place-items:center;cursor:pointer;border:0;padding:0;flex:none;width:30px;height:34px;border-radius:50%}
+button:hover{color:var(--accent)}button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.play{border-radius:50%;background:var(--accent);width:42px;height:42px;color:#0b1121}.play:hover{color:#101125;filter:brightness(1.12)}
+.time{font:12px Consolas,monospace;color:var(--soft);white-space:nowrap}
+.seek{position:relative;flex:1;height:36px;display:flex;align-items:center;gap:2px}
+.seek i{background:var(--line);flex:1;border-radius:4px;min-width:1px}
+.seek i.on{background:var(--accent)}
+input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
+.seek:focus-within{outline:1px solid var(--accent)}
+.hero{background:linear-gradient(0deg,#08081b99,transparent 60%),linear-gradient(90deg,#05081799,transparent 66%),url("../../../../../../travisjmac.com/product-code/assets/audio/Built-You-a-Sky.jpeg") center 36%/cover;display:flex;flex-direction:column;align-items:center;justify-content:space-between;min-height:226px;padding:22px 32px 21px}
+.mast{display:flex;align-items:center;justify-content:space-between;width:100%;text-shadow:0 1px 8px #000}.mast strong{font:italic 25px Georgia}.mast span{font-size:13px;font-weight:600}
+.floating{width:min(540px,100%);border-radius:40px;background:#080a1ae6;backdrop-filter:blur(15px);border:1px solid #ffffff42;padding:9px 15px 9px 11px;gap:11px;box-shadow:0 12px 40px #0007}
+.floating .art{width:44px;height:44px;border-radius:50%;border:2px solid #ffffff66}
+.floating .seek,.widget .seek{height:22px;background:linear-gradient(var(--line),var(--line)) center/100% 3px no-repeat}
+.seek b{height:3px;background:var(--accent);position:relative;border-radius:5px}
+.seek b:after{content:"";position:absolute;right:-4px;top:-3px;background:var(--accent);border-radius:50%;width:9px;height:9px}
+.side{display:flex;justify-content:space-between;align-items:center;background:#e3e4f6;padding:24px 7%;gap:20px;color:#222039}
+.feature em{color:#584d88}.feature h1{margin-bottom:8px;font-size:clamp(28px,4vw,48px)}.feature p{margin:0;color:#55516d}
+.widget{width:320px;max-width:100%;padding:16px;display:grid;grid-template-columns:52px 1fr 40px;gap:10px 12px;border-radius:16px;background:linear-gradient(140deg,#312c50,#151629 72%);box-shadow:0 12px 26px #26204140}
+.widget .art{width:52px;height:52px}.widget .play{width:40px;height:40px}
+.timeline{grid-column:1/-1;display:flex;align-items:center;gap:10px}
+.queue{grid-column:1/-1;display:grid;border-top:1px solid #ffffff25;padding-top:5px}
+.queue button{display:flex;gap:9px;align-items:center;width:100%;height:34px;border-radius:5px;font:13px "Segoe UI";color:var(--soft)}
+.queue button:hover,.queue button.active{color:var(--accent)}.queue svg{width:14px}.queue small{margin-left:auto;color:inherit}
+.floating .queue{position:absolute;bottom:calc(100% + 8px);right:0;border-radius:12px;padding:10px;width:min(100%,300px);background:#0f1127;box-shadow:0 6px 28px #0006}
+[hidden]{display:none!important}
+@media(max-width:760px){.inline{display:grid;grid-template-columns:48px 1fr auto auto;gap:7px;padding:12px}.inline .art{width:48px;height:48px}.inline .seek{grid-column:1/4}.inline .time{grid-column:4}.inline .volume{display:none}.side{flex-direction:column}.feature{text-align:center}.hero{padding:18px 9px}.mast span,header span{display:none}.floating .seek{position:absolute;bottom:0;left:12%;width:76%;height:10px}.floating{gap:5px}.floating .meta{flex:1}.floating .time{display:none}.mast strong{font-size:20px}.paper{padding:22px 4%}h1{font-size:32px}.player{font-size:13px}}

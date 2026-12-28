@@ -5,8 +5,31 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Grand Music Player JS</title>
   <link rel="stylesheet" href="player.css">
-</head>
+<link rel="stylesheet" href="grand-projects.css"></head>
 <body>
+  <div class="grand-brand"><img src="assets/GrandMusicPlayerJsLogo.png" width="1920" height="819" alt="Grand Music Player JS"><nav class="grand-projects" aria-label="Grand projects">
+  <a href="https://travisjmac.github.io/grand-fireworks-js/">Grand Fireworks JS</a>
+  <a href="https://travisjmac.github.io/grand-backgrounds-js/">Grand Backgrounds JS</a>
+  <span aria-current="page">Grand Music Player JS</span>
+  <button type="button" popovertarget="grand-about">About</button>
+</nav></div>
+  <section id="grand-about" popover aria-labelledby="about-title">
+    <h2 id="about-title">About Grand Music Player JS</h2>
+    <p>Created by <a href="https://travisjmac.com/">Travis MacDonald</a>. The player uses Grand Backgrounds and Grand Fireworks to make the visuals move with your music.</p>
+    <h3>Source code on GitHub</h3>
+    <a href="https://github.com/travisjmac/grand-music-player-js">Grand Music Player JS</a>
+    <a href="https://github.com/travisjmac/grand-backgrounds-js">Grand Backgrounds JS</a>
+    <a href="https://github.com/travisjmac/grand-fireworks-js">Grand Fireworks JS</a>
+    <button type="button" popovertarget="grand-about" popovertargetaction="hide">Close</button>
+  </section>
+  <div id="trackMenu" popover aria-label="Track actions"></div>
+  <dialog id="trackDetails" aria-labelledby="detailHeading">
+    <form method="dialog"><button aria-label="Close song details">Close</button></form>
+    <h2 id="detailHeading"></h2>
+    <h3 id="detailSong"></h3>
+    <div id="detailBody"></div>
+    <a id="detailSite" target="_blank" rel="noopener noreferrer" hidden>Visit song website ↗</a>
+  </dialog>
   <div id="workspace">
   <main>
     <section id="player" aria-label="Grand Music Player JS">
@@ -34,8 +57,8 @@
         <div id="lyricBar" class="synced" hidden></div>
         <input id="seek" type="range" min="0" max="1" step="0.1" value="0" aria-label="Seek" disabled>
         <div class="transport">
-          <input type="file" accept="audio/*,video/mp4,.mp3,.m4a,.mp4,.lrc,.vtt,.srt,.txt" id="file" multiple hidden>
-          <button id="open" class="gold"><svg viewBox="0 0 24 24"><path d="M3 18V5h7l2 3h9v3M3 19l3-8h16l-3 8z"/></svg>Open files</button>
+          <input type="file" accept="audio/*,video/mp4,.mp3,.m4a,.mp4,.lrc,.vtt,.srt,.txt,.info,.json" id="file" multiple hidden>
+          <button id="open" hidden class="gold"><svg viewBox="0 0 24 24"><path d="M3 18V5h7l2 3h9v3M3 19l3-8h16l-3 8z"/></svg>Open files</button>
           <button id="play" aria-label="Play" title="Play"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg></button>
           <button id="stop" aria-label="Stop" title="Stop"><svg viewBox="0 0 24 24"><path d="M5 5h14v14H5z"/></svg></button>
           <button id="repeat" aria-pressed="false" aria-label="Repeat track" title="Repeat track"><svg viewBox="0 0 24 24"><path d="m15 2 4 4-4 4M19 6H8a5 5 0 0 0-5 5m6 11-4-4 4-4m-4 4h11a5 5 0 0 0 5-5"/></svg></button>
@@ -59,7 +82,7 @@
         <summary>Playlist <span class="ridges"></span><span id="position"></span></summary>
         <div class="effects">
           <ol id="playlist" aria-label="Playback queue"></ol>
-          <footer><button id="add">Add files</button><button id="trim">Clear upcoming</button></footer>
+          <footer><button id="add" hidden>Add files</button><button id="trim">Clear upcoming</button></footer>
         </div>
       </details>
       <details name="dock" id="visuals" aria-label="Visual effects">
@@ -69,11 +92,13 @@
             <label>Grand Backgrounds JS
               <select id="heat">
                 <option value="off" selected>Off</option>
-                <option value="cool">Cool</option>
+                <optgroup label="Presets">
+                  <option value="cool">Cool</option>
                 <option value="mild">Mild</option>
                 <option value="medium">Medium</option>
                 <option value="hot">Hot</option>
                 <option value="insane">Insane</option>
+                </optgroup>
                 <option value="custom" hidden disabled>Custom scene</option>
               </select>
             </label>
@@ -106,7 +131,7 @@
               </select></label>
               <label>Burst size <output></output><input type="range" id="radius" min="60" max="360" step="10" value="180"></label>
               <label>Bursts per launch <output></output><input type="range" id="cluster" min="1" max="5" value="1"></label>
-              <label>Lyrics every (sec)<select id="wordGap"><option>8</option><option selected>16</option><option>24</option><option>32</option></select></label>
+              <label>Lyric fireworks timing<select id="wordGap"><option value="every">Every line</option><option value="8">Every 8 seconds</option><option value="16" selected>Every 16 seconds</option><option value="24">Every 24 seconds</option><option value="32">Every 32 seconds</option></select></label>
             </div>
           <div class="mix">
             <label>Bass <output>60</output><input type="range" id="bass" value="60" aria-label="Bass response"></label>
@@ -137,6 +162,12 @@
                 <option value="manual">Manual only</option>
               </select>
             </label>
+          </div>
+          <div class="lyric-offset" role="group" aria-label="Adjust lyrics for this song">
+            <button type="button" id="earlier">Earlier</button>
+            <output id="lyricOffset" aria-live="polite">0 ms</output>
+            <button type="button" id="later">Later</button>
+            <button type="button" id="resetOffset">Reset</button>
           </div>
           <div id="scanStatus" role="status">English · Local processing · First use downloads Whisper</div>
           <div id="words" tabindex="0" aria-label="Song lyrics">Open a track with lyrics or add an LRC, VTT or text file.</div>
@@ -178,11 +209,6 @@
         </div>
       </details>
     </section>
-    <nav aria-label="Grand projects">
-      <a href="https://travisjmac.github.io/grand-fireworks-js/">Grand Fireworks JS</a>
-      <a href="https://travisjmac.github.io/grand-backgrounds-js/">Grand Backgrounds JS</a>
-      <span aria-current="page">Grand Music Player JS</span>
-    </nav>
   </main>
   <aside id="effectsWindow" aria-label="Visual effects window" hidden>
     <header tabindex="0" title="Drag to detach · Double-click to dock" aria-label="Move effects with arrow keys. Home docks the window.">

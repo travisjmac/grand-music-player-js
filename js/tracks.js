@@ -7,6 +7,8 @@ function setupTracks({ audio, openTrack, setCover, title }) {
 
   let source = '', mapping, mappedDuration;
   let detected, needsTiming = false;
+  let started = false, attempted = false;
+  const isMP3 = track => /[.]mp3$/i.test(track?.file.name || '');
   function readLyrics(text = '', transcript = current?.transcript) {
     source = text;
     detected = transcript;
@@ -23,6 +25,13 @@ function setupTracks({ audio, openTrack, setCover, title }) {
         if (!matched) result.timing = 'Estimated · no match';
       }
     }
+    // A duration estimate can run far ahead of the singer during an intro.
+    // Show the supplied text without highlighting until vocal anchors arrive.
+    if (result.untimed && isMP3(current) && auto.value !== 'manual' &&
+        (!transcript?.length || result.timing === 'Estimated · no match')) {
+      result.cues = [];
+      result.timing = !started && auto.value === 'during' ? 'Scan on play' : 'Waiting for vocal timing';
+    }
     cues = result.cues;
     last = -1;
     words.replaceChildren();
@@ -32,7 +41,8 @@ function setupTracks({ audio, openTrack, setCover, title }) {
     words.scrollTop = 0;
     displayLyrics();
 
-    if ((result.untimed || result.estimated) && current && Number.isFinite(duration) && duration > 0 && duration <= 900 && !mapping) {
+    const estimate = (result.untimed || result.estimated) && (!isMP3(current) || auto.value === 'manual');
+    if (estimate && current && Number.isFinite(duration) && duration > 0 && duration <= 900 && !mapping) {
       const pending = mapping = {};
       scanSong(current.file).then(profile => {
         if (pending !== mapping || !profile) return;
@@ -65,9 +75,36 @@ function setupTracks({ audio, openTrack, setCover, title }) {
     }
     return low-1;
   }
+  // A positive delay moves the displayed words later without moving playback.
+  let delayMs = 0;
+  function offsetKey() {
+    return 'grand-player-lyrics:' + current.key;
+  }
+  function adjust(value, save = true) {
+    delayMs = Number.isFinite(value) ? Math.max(-60000, Math.min(60000, Math.round(value))) : 0;
+    get('lyricOffset').textContent = (delayMs > 0 ? '+' : '') + delayMs + ' ms';
+    if (current && save) {
+      try {
+        if (delayMs) localStorage.setItem(offsetKey(), String(delayMs));
+        else localStorage.removeItem(offsetKey());
+      } catch { /* The adjustment still works in this session. */ }
+    }
+    sync();
+  }
+  get('earlier').onclick = () => adjust(delayMs - 100);
+  get('later').onclick = () => adjust(delayMs + 100);
+  get('resetOffset').onclick = () => adjust(0);
+  function lyricTime(seconds) { return seconds - delayMs / 1000; }
+
+  function lyricStart(t) {
+    const time = lyricTime(t);
+    const cue = cues[cueAt(time)];
+    return cue && time >= cue.start && time < cue.end ? cue.start : null;
+  }
+
   function lyricAt(t) {
     if (!cues.length) return '';
-    const cue = cues[cueAt(t)];
+    const cue = cues[cueAt(lyricTime(t))];
     return cue ? cue.parts.map(part => part.word).join('') : '';
   }
   const placement = get('placement');
@@ -100,9 +137,16 @@ function setupTracks({ audio, openTrack, setCover, title }) {
     frameButton.title = faded ? 'Restore frame' : 'Fade lyrics frame';
     frameButton.setAttribute('aria-label',frameButton.title);
   };
+  function contextLine(cue) {
+    const row = document.createElement('div');
+    row.className = 'lyric-context';
+    row.textContent = cue.parts.map(part => part.word).join('').trim();
+    return row;
+  }
+
   function sync() {
     if (!cues.length) return;
-    const time = audio.currentTime;
+    const time = lyricTime(audio.currentTime);
     const index = cueAt(time);
     if (index !== last) {
       lastWord = -1;
@@ -120,7 +164,10 @@ function setupTracks({ audio, openTrack, setCover, title }) {
           span.title = 'Seek to ' + clock(part.start);
           row.append(span);
         }
+        const previous = cues[index-1], next = cues[index+1];
+        if (previous && cues[index].start - previous.end < 4) words.append(contextLine(previous));
         words.append(row);
+        if (next && next.start - cues[index].end < 4) words.append(contextLine(next));
         words.scrollTop = 0;
       }
     }
@@ -129,7 +176,7 @@ function setupTracks({ audio, openTrack, setCover, title }) {
       mirror.replaceChildren();
       spans = [];
       if (index >= 0) {
-        const row = words.firstElementChild.cloneNode(true);
+        const row = words.querySelector('.current').cloneNode(true);
         mirror.append(row);
         spans = [...row.children];
         mirror.scrollTop = 0;
@@ -140,7 +187,7 @@ function setupTracks({ audio, openTrack, setCover, title }) {
     const singing = parts.findLastIndex(part => part.start <= time && (part.end === undefined || time < part.end));
     if (singing === lastWord) return;
     lastWord = singing;
-    for (const targets of [words.firstElementChild.children, spans]) {
+    for (const targets of [words.querySelector('.current').children, spans]) {
       for (const span of targets) span.classList.remove('lit','sing');
       const span = targets[singing];
       if (!span) continue;
@@ -154,7 +201,7 @@ function setupTracks({ audio, openTrack, setCover, title }) {
     const word = event.target.closest('[data-time]');
     if (!word || !Number.isFinite(audio.duration)) return;
     event.preventDefault();
-    audio.currentTime = Math.max(0,Math.min(audio.duration,Number(word.dataset.time)));
+    audio.currentTime = Math.max(0,Math.min(audio.duration,Number(word.dataset.time) + delayMs / 1000));
   }
   for (const output of [words,bar,line,stageText]) {
     output.addEventListener('click',seekWord);
@@ -176,18 +223,29 @@ function setupTracks({ audio, openTrack, setCover, title }) {
       readLyrics(current?.lyrics);
     }
   }
+  audio.addEventListener('playing', () => {
+    started = true;
+    if (current && !attempted) scanIfNeeded(current);
+  });
   function scanIfNeeded(track) {
+    // Playback can start before the tag reader returns saved timing or a sidecar.
+    if (track.lyrics === undefined || (auto.value === 'during' && !started)) return;
     if (track === current && auto.value !== 'manual' && needsTiming &&
         !track.transcript && /[.]mp3$/i.test(track.file.name)) {
+      attempted = true;
+      get('timing').textContent = 'Scanning vocals';
       recognizer.start(track);
     }
   }
   scan.onclick = () => {
     if (recognizer.busy) cancelScan();
-    else recognizer.start(current);
+    else if (current) { attempted = true; recognizer.start(current); }
   };
   auto.onchange = () => {
-    if (auto.value === 'manual') cancelScan();
+    if (auto.value === 'manual') {
+      cancelScan();
+      readLyrics(current?.lyrics);
+    }
     else if (current && !scan.disabled) scanIfNeeded(current);
   };
   get('lyrics').ontoggle = () => { if (get('lyrics').open) sync(); };
@@ -226,7 +284,13 @@ function setupTracks({ audio, openTrack, setCover, title }) {
     scan.disabled = true;
     mapping = null;
     item.track ??= saved || { file, key: file.name + ':' + file.size + ':' + file.lastModified };
+    started = attempted = false;
     const track = current = item.track;
+    if (item.url && sidecar) get('scanStatus').textContent = 'Word timing from the song’s LRC file';
+    if (item.info) track.info = item.info;
+    let savedDelay = 0;
+    try { savedDelay = Number(localStorage.getItem(offsetKey())); } catch { /* Storage unavailable. */ }
+    adjust(savedDelay, false);
     if (track.transcript) get('scanStatus').textContent = track.transcript.length + ' words detected';
     get('save').disabled = true;
     message.textContent = saved ? 'Playing a saved copy.' : 'Save this file in this browser.';
@@ -242,11 +306,17 @@ function setupTracks({ audio, openTrack, setCover, title }) {
         scanIfNeeded(track);
       }).catch(() => { if (track === current) message.textContent = 'Unable to read the lyrics file.'; });
     }
+    function noTags() {
+      if (current !== track || sidecar || track.lyrics !== undefined) return;
+      track.lyrics = '';
+      scanIfNeeded(track);
+    }
     if (!window.jsmediatags) {
-      if (!sidecar) scanIfNeeded(track);
+      noTags();
       return;
     }
-    new jsmediatags.Reader(file).setTagsToRead(['title','artist','picture','lyrics','SYLT']).read({
+    const fields = ['title','artist','picture','lyrics','SYLT'];
+    new jsmediatags.Reader(file).setTagsToRead(fields).read({
       onSuccess({ tags }) {
         if (track !== current) return;
         if (tags.title) track.songTitle = String(tags.title);
@@ -255,11 +325,10 @@ function setupTracks({ audio, openTrack, setCover, title }) {
           art(new Blob([new Uint8Array(tags.picture.data)], { type: tags.picture.format }));
         }
         if (sidecar || track.transcript || track.lyrics !== undefined) return;
-        const text = tags.lyrics?.lyrics || tags.lyrics;
-        if (typeof text === 'string') {
-          track.lyrics = text;
-          readLyrics(text);
-        }
+        const embedded = tags.lyrics?.lyrics || tags.lyrics;
+        const text = typeof embedded === 'string' ? embedded : '';
+        track.lyrics = text;
+        readLyrics(text);
         if (tags.SYLT && file.size && !/<(?:\d+:)?\d+:\d+/.test(track.lyrics)) {
           syncedLyrics(file).then(timed => {
             if (current !== track || track.lyrics !== text || track.transcript) return;
@@ -270,7 +339,7 @@ function setupTracks({ audio, openTrack, setCover, title }) {
           }).catch(() => scanIfNeeded(track));
         } else scanIfNeeded(track);
       },
-      onError() { if (!sidecar) scanIfNeeded(track); }
+      onError: noTags
     });
   }
 
@@ -352,7 +421,7 @@ function setupTracks({ audio, openTrack, setCover, title }) {
   }
 
   return {
-    select, sync, lyricAt,
+    select, sync, lyricAt, lyricStart,
     songTitle: () => current?.songTitle || title.textContent,
     ready(file) { if (current?.file === file) scan.disabled = get('save').disabled = false; },
     failed() { recognizer.stop(); scan.disabled = true; mapping = null; current = null; get('save').disabled = true; readLyrics(); setCover(null); }

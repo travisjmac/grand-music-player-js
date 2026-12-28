@@ -1,0 +1,95 @@
+#coverStyle{
+  display:flex;align-items:center;gap:8px;position:absolute;top:0;right:0;
+  border-radius:9px;width:auto;padding:0 12px;background:#ffffffc4;
+  color:#252b48;border:1px solid #282e4a35;font:600 13px "Segoe UI",sans-serif;
+}
+#coverStyle:before{content:'▥';color:#795219;font-size:17px}
+#coverStyle:hover{border-color:#87612b;background:#fff;color:#1a2039}
+#coverflow{position:relative}
+#flow .shelf button{perspective:900px;transform-style:preserve-3d}
+#flow .shelf button .sleeve{transform:translateX(var(--push)) rotateY(var(--angle)) scale(var(--factor))}
+#flow .shelf button[data-distance="0"] .sleeve{transform:translateZ(24px)}
+#flow .shelf button .playing{
+  padding:0;display:none;align-items:end;justify-content:center;gap:2px;
+  top:6%;right:6%;width:23px;height:23px;border-radius:50%;background:#070913dc;
+  border:1px solid #ffde7688;line-height:0;box-shadow:0 2px 8px #0004;
+}
+#flow .shelf button.on .playing{display:flex;padding-bottom:5px}
+#flow .playing i{height:8px;width:2.5px;border-radius:4px;background:#ffdb63;animation:equal .65s ease-in-out infinite alternate;transform-origin:bottom}
+#flow .playing i:nth-child(2){height:12px;animation-delay:-.45s}
+#flow .playing i:last-child{height:10px;animation-delay:-.23s}
+@keyframes equal{from{transform:scaleY(.38)}to{transform:scaleY(1)}}
+#flow .shelf button:is(:hover,:focus-visible) .playing{visibility:hidden}
+#flow .rack{padding:0 5.5%}
+#flow .shelf{width:100%;padding-inline:0}
+#flow .rack .arrow{margin:0;transform:none;top:45%;translate:0 -50%}
+#flow .rack .backward{left:1.3%}
+#flow .rack .forward{right:1.3%}
+#flow:not(.expanded) .rack .arrow{width:6%;top:50%}
+#flow:not(.expanded) .rack:before{inset:0;background:linear-gradient(125deg,#2e3450d6,#0b0e21cb);box-shadow:inset 0 0 0 1px #ffffff45,0 10px 24px #0003}
+#flow:not(.expanded) .rack{translate:0 0}
+#flow:not(.expanded){padding-bottom:calc(30px + env(safe-area-inset-bottom))}
+#flow:not(.expanded) .shelf{padding-block:3.4%}
+#flow:not(.expanded) .shelf .playing{width:clamp(22px,3.8vw,42px);height:clamp(22px,3.8vw,42px);gap:7%;padding-bottom:6%}
+#flow:not(.expanded) .playing i{width:11%;height:62%}
+#flow:not(.expanded) .playing i:first-child{height:40%}
+#flow:not(.expanded) .playing i:last-child{height:50%}
+#flow:not(.expanded) .shelf button .sleeve{border:1px solid #ffffff30;box-shadow:0 10px 24px #0006}
+#flow:not(.expanded) .shelf button.on .sleeve{outline-width:3px;box-shadow:0 0 17px #ffda6355,0 10px 24px #0006}
+#flow:not(.expanded) .shelf button.on .meter{height:clamp(2px,.6vw,7px)}
+#flow:not(.expanded) .playing i{min-width:2px}
+#flow.mini-shelf .shelf button .sleeve{width:calc(100% - 8px);transform:none;scale:1;translate:0 0}
+#flow.mini-shelf .shelf button.current-cover .sleeve{scale:1.12;z-index:2}
+#flow.mini-shelf .shelf button{perspective:none;gap:19px}
+#flow.mini-shelf:not(.expanded) .shelf button{gap:0}
+#flow.mini-shelf .shelf{padding-block:4%}
+#flow.mini-shelf .shelf button .sleeve{-webkit-box-reflect:none}
+@media(hover:hover) and (pointer:fine){
+#flow.mini-shelf .shelf:not(.dragging,.moving) button:hover .sleeve{transform:none;scale:1.12;translate:0 -3px}
+}
+@media(max-width:720px){
+  #flow .rack{padding-inline:10%}
+  #flow .rack .arrow{width:8%}
+  #flow:not(.expanded) .rack .arrow{width:8%}
+  #flow:not(.expanded) .shelf{padding-block:4.5%}
+  #flow:not(.expanded) .shelf .playing{width:22px;height:22px}
+  .album-story{padding-top:62px}
+  #coverStyle{right:50%;translate:50% 0;white-space:nowrap}
+}
+@media(prefers-reduced-motion:reduce){#flow .playing i{animation:none}}
+
+/* The arrows need a fixed-size hit area even when the rack scales down. */
+#flow:not(.expanded) .rack{--wing:calc(28px / var(--compact))}
+#flow:not(.expanded) .rack:before{inset:0 calc(-1 * var(--wing));border-radius:calc(13px / var(--compact))}
+#flow:not(.expanded) .rack button.arrow{width:calc(27px / var(--compact));height:calc(27px / var(--compact));min-height:0;padding:0}
+#flow:not(.expanded) .rack .backward{left:calc(8px - var(--wing) + 8px / var(--compact))}
+#flow:not(.expanded) .rack .forward{right:calc(8px - var(--wing) + 8px / var(--compact))}
+#flow:not(.expanded) .shelf button.on .playing{height:calc(15px / var(--compact));width:calc(15px / var(--compact));padding-bottom:4%;right:5%;top:5%}
+#flow:not(.expanded) .shelf button.on .meter{height:calc(2px / var(--compact))}
+#flow:not(.expanded) .shelf button .sleeve{border-width:calc(1px / var(--compact))}
+#flow:not(.expanded) .shelf button.on .sleeve{outline-width:calc(2px / var(--compact))}
+#flow:not(.expanded) .shelf button:hover .overlay svg{width:calc(28px / var(--compact));height:calc(28px / var(--compact));padding:calc(7px / var(--compact))}
+#flow.mini-shelf .shelf button .sleeve{width:calc(100% - var(--album-gap,8px))}
+#flow.mini-shelf:not(.expanded) .shelf button .sleeve{--album-gap:calc(8px / var(--compact))}
+#flow.mini-shelf .shelf button.current-cover .sleeve{outline:2px solid var(--accent)}
+#flow .shelf button:not([data-edge]) .sleeve{transform-style:preserve-3d}
+#flow .shelf button .playing{pointer-events:none}
+#flow:not(.expanded) .rack .arrow{z-index:70}
+#flow .rack .arrow[hidden]{display:none}
+@media(max-width:720px){
+ #flow.expanded .rack{padding-inline:11%}
+ #flow.expanded .rack .arrow{width:7.5%}
+}
+#flow:not(.mini-shelf) .shelf button .sleeve{transform:translateX(var(--push)) rotateY(var(--angle)) translateZ(var(--lift)) scale(var(--factor))}
+#flow .rack .backward{left:1%}
+#flow .rack .forward{right:1%}
+@media(max-width:720px){
+ #flow:not(.expanded) .rack{--wing:calc(32px / var(--compact))}
+ #flow:not(.expanded) .rack .backward{left:calc(6px - var(--wing) + 6px / var(--compact))}
+ #flow:not(.expanded) .rack .forward{right:calc(6px - var(--wing) + 6px / var(--compact))}
+}
+@media (hover:hover) and (pointer:fine){
+ #flow:not(.mini-shelf) .shelf:not(.dragging,.moving) button:hover .sleeve{transform:translateX(clamp(-14%,var(--push),14%)) rotateY(0deg) scale(max(.79,var(--factor)))}
+ #flow:not(.mini-shelf) .shelf:not(.dragging,.moving) button[data-edge]:hover .sleeve{transform:translateX(calc(var(--edge-shift) * 1%)) scale(.79)}
+}
+@media (prefers-reduced-motion:reduce){#flow:not(.mini-shelf) .shelf button .sleeve{transform:translateX(var(--push)) scale(var(--factor))}}

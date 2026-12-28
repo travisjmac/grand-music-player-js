@@ -1,0 +1,139 @@
+/* Resting Cover Flow shows only the immediate neighbours of the centre slot.
+   Keep the same scroll coordinates as the open rack so it can animate in place. */
+#flow{width:min(720px,calc(100vw - 16px));--compact:.72;--capsule:340px}
+#flow .rack{padding-inline:6%}
+#flow .shelf{padding-block:4.8% 3%}
+#flow .shelf button .sleeve{width:103%;border-radius:7%}
+#flow .shelf button{gap:13px}
+#flow .shelf button .caption{font-size:12px}
+#flow .shelf button.on .caption{font-size:14px}
+#flow .shelf button .playing{width:20px;height:20px}
+#flow .shelf button.on .playing{padding-bottom:4px}
+#flow .rack button.arrow{width:32px;height:32px;opacity:1;transition:opacity .2s}
+#flow .rack button.arrow:disabled{opacity:.4}
+#flow .rack .forward{right:1%}
+#flow .rack .backward{left:1%}
+#flow.expanded .flow-footer{padding-block:11px 14px;gap:9px}
+#flow .flow-footer .toggle{width:34px;height:34px}
+#flow .flow-footer .time,#flow .flow-footer .count{font-size:12px}
+#flow .flow-footer .now{font-size:14px}
+#flow .flow-footer .flow-volume{width:72px}
+#flow .rack:before{
+  inset:auto auto 0 50%;translate:-50% 0;
+  height:calc(76px / var(--compact));width:calc(var(--capsule) / var(--compact));
+}
+#flow:not(.expanded) .rack:before{
+  inset:auto auto 0 50%;translate:-50% 0;
+  height:calc(76px / var(--compact));width:calc(var(--capsule) / var(--compact));
+  border-radius:calc(15px / var(--compact));
+  background:linear-gradient(120deg,#1c213bd9,#0b1024ca);
+  box-shadow:inset 0 0 0 1px #ffffff40,0 10px 27px #0004;
+}
+#flow:not(.expanded) .rack{pointer-events:none}
+#flow:not(.expanded) .rack button.arrow{opacity:0;visibility:hidden;pointer-events:none}
+#flow:not(.expanded) .shelf{padding:calc(13px / var(--compact)) 0 calc(2px / var(--compact));pointer-events:auto;clip-path:inset(0 20% 0 20%)}
+#flow:not(.expanded) .shelf button{gap:0;opacity:var(--rest-opacity)!important}
+#flow:not(.expanded) .shelf button.rest-hidden{visibility:hidden;pointer-events:none}
+#flow:not(.expanded) .shelf button .sleeve{
+  width:calc(84px / var(--compact));translate:0 0;
+  transform:perspective(780px) rotateY(var(--rest-angle)) scale(var(--rest-size));
+  box-shadow:0 8px 15px #03051655;
+}
+#flow:not(.expanded) .shelf button.current-cover .sleeve{
+  outline:none;
+  box-shadow:0 0 15px #ffda6355,0 4px 10px #0005;
+}
+#flow:not(.expanded) .shelf button.on .meter{bottom:2%;height:calc(2px / var(--compact))}
+#flow:not(.expanded) .shelf button.on .playing{width:calc(17px / var(--compact));height:calc(17px / var(--compact))}
+#flow:not(.expanded) .shelf button .overlay svg{width:calc(30px / var(--compact));height:calc(30px / var(--compact));padding:calc(8px / var(--compact))}
+#flow:not(.expanded) .shelf button .caption{position:absolute;bottom:0;height:0;overflow:hidden}
+#flow.mini-shelf:not(.expanded) .shelf button .sleeve{width:calc(84px / var(--compact));transform:scale(var(--rest-size));scale:1}
+#flow:not(.expanded) .dock-handle{height:30px}
+#flow:not(.expanded) .shelf button:not(:hover) .sleeve{scale:1}
+#flow.expanded .shelf button:is(.current-cover,.on) .sleeve{outline:none}
+#flow.expanded .shelf button.current-cover .sleeve:after{
+  z-index:3;box-shadow:inset 0 0 0 2px #ffda63;
+}
+#flow.expanded .shelf button .sleeve{--push:0%}
+#flow.expanded:not(.mini-shelf) .shelf button .sleeve{width:103%;transform:perspective(900px) rotateY(var(--angle)) translateZ(var(--lift)) scale(var(--factor))}
+@media(max-width:720px){
+  #flow{width:min(470px,calc(100vw - 10px))}
+  #flow .rack,#flow.expanded .rack{padding-inline:10%}
+  #flow:not(.expanded) .shelf{clip-path:none}
+  #flow .shelf button .sleeve{width:100%}
+  #flow.expanded .flow-footer{padding-block:6px 8px;gap:2px 7px}
+  #flow.expanded .flow-footer .flow-volume{width:54px}
+}
+@media(hover:hover) and (pointer:fine){
+  #flow .shelf:not(.moving,.dragging) button:hover{opacity:1!important}
+  #flow:not(.expanded) .shelf:not(.moving,.dragging) button:hover .sleeve,
+  #flow.expanded:not(.mini-shelf) .shelf:not(.moving,.dragging) button:hover .sleeve{
+    transform:rotateY(0deg) scale(1);scale:1.055;translate:0 -2px
+  }
+  #flow .shelf:not(.moving,.dragging) button:not(.offstage):hover .sleeve{pointer-events:auto}
+}
+@media(prefers-reduced-motion:no-preference){
+  #flow .shelf button{transition:opacity .2s}
+  #flow .shelf.moving button,#flow .shelf.dragging button{transition:none}
+  #flow .shelf button .sleeve{transition:transform .22s ease,scale .18s ease,translate .18s ease,width .25s ease}
+  #flow .shelf{transition:padding-block .25s}
+}
+@media(prefers-reduced-motion:reduce){#flow .shelf button .sleeve,#flow:not(.expanded) .shelf button .sleeve,#flow.expanded:not(.mini-shelf) .shelf button .sleeve{transform:scale(var(--factor))}}
+
+#flow:not(.expanded) .rack:before{height:calc((var(--cover-size) + 10px) / var(--compact));border-radius:calc(17px / var(--compact))}
+#flow:not(.expanded) .shelf{clip-path:none;padding-block:calc(18px / var(--compact)) calc(6px / var(--compact))}
+#flow:not(.expanded) .shelf button .sleeve,#flow.mini-shelf:not(.expanded) .shelf button .sleeve{width:calc(var(--cover-size) / var(--compact))}
+#flow:not(.expanded) .shelf button .sleeve{border-radius:9%}
+#flow:not(.expanded) .shelf button.on .playing{width:calc(18px / var(--compact));height:calc(18px / var(--compact))}
+#flow.expanded .shelf button .sleeve{width:108%}
+#flow.expanded.mini-shelf .shelf button .sleeve{width:calc(100% - 12px)}
+#flow.expanded.mini-shelf .shelf button.current-cover .sleeve{scale:1.08}
+@media(max-width:720px){#flow.expanded .shelf button .sleeve{width:104%}}
+#flow:not(.expanded){padding-bottom:calc(43px + env(safe-area-inset-bottom))}
+#flow:not(.expanded) .dock-handle{height:calc(43px + env(safe-area-inset-bottom));width:min(var(--capsule),94vw);padding:0 0 env(safe-area-inset-bottom)}
+#flow:not(.expanded) .dock-handle span{height:auto;width:fit-content;max-width:90%;padding:4px 13px;line-height:17px;font:600 12px/17px "Segoe UI",sans-serif;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;border-radius:12px;background:#11152be8;color:#fff0bd;box-shadow:0 2px 7px #07091a2b,inset 0 0 0 1px #ffffff38}
+#flow:not(.expanded) .dock-handle span:before{content:"♫";color:#ffdb66;margin-right:7px}
+#flow.expanded .dock-handle span{font-size:0;color:transparent;overflow:hidden}
+@media(max-width:720px){#flow:not(.expanded) .shelf button .sleeve{max-width:none}}
+@media(max-width:720px){#flow .shelf button:not(.wing-2){flex-basis:33.33333%}}
+@media(min-width:721px){#flow .shelf button{flex-basis:20%}}
+@media(prefers-reduced-motion:no-preference){
+ #flow .rack:before{transition:opacity .2s ease,width .3s ease}
+}
+#flow:not(.expanded) .dock-handle span{
+  --elapsed:#86611d;
+  min-width:min(180px,78vw);max-width:94%;padding:5px 15px;border-radius:16px;
+  background:linear-gradient(#ffffff0c,#0001),linear-gradient(90deg,var(--elapsed) var(--progress,0%),#13172d var(--progress,0%));
+  color:#fffbf0;text-shadow:0 1px 3px #05081bc9;
+  font:600 13px/18px "Segoe UI",sans-serif;
+  box-shadow:0 3px 9px #06081735,inset 0 0 0 1px #ffffff33;
+}
+#flow:not(.expanded) .dock-handle:is(:hover,:focus-visible) span{box-shadow:0 3px 10px #06081735,inset 0 0 0 1px #ffda63}
+/* Inset bookends use unscaled dimensions inside the compact rack. */
+#flow:not(.expanded) .rack button.arrow {
+  visibility:visible;
+  pointer-events:auto;
+  width:calc(32px / var(--compact));height:calc((var(--cover-size) - 24px) / var(--compact));border-radius:calc(8px / var(--compact));
+  top:calc(50% + 6px / var(--compact));opacity:1;background:#171c33f5;box-shadow:0 2px 7px #050b2438;color:white;
+  border:1px solid #ffffff45;z-index:80;
+}
+#flow:not(.expanded) .rack button.arrow:disabled{opacity:.45;cursor:default}
+#flow:not(.expanded) .rack button.arrow:is(:enabled:hover,:focus-visible){color:#ffdc6c;border-color:#ffdc6c;background:#121630}
+#flow:not(.expanded) .rack button.arrow svg{width:calc(18px / var(--compact));height:calc(18px / var(--compact))}
+#flow:not(.expanded) .rack .backward{left:calc(50% - (var(--capsule)/2 - 10px)/var(--compact))}
+#flow:not(.expanded) .rack .forward{right:calc(50% - (var(--capsule)/2 - 10px)/var(--compact))}
+@media(pointer:coarse){#flow:not(.expanded) .rack button.arrow:after{content:"";position:absolute;inset:calc(-5px / var(--compact))}}
+
+/* An inset shadow keeps fractions of a pixel when the compact rack scales. */
+#flow:not(.expanded) .shelf button.current-cover .sleeve:after{
+  z-index:3;box-shadow:inset 0 0 0 calc(2px / var(--compact)) #ffda63;
+}
+#flow:not(.expanded) .shelf button:is(.current-cover,.on) .sleeve{outline:none}
+#flow:not(.expanded) .rack button.arrow{padding:0;box-shadow:inset 0 0 0 1px #ffffff29;background:#121830dc;border:none}
+#flow:not(.expanded) .rack button.arrow:enabled:hover{background:#0f152d;color:var(--accent);box-shadow:inset 0 0 0 1px #ffda6377}
+#flow:not(.expanded) .rack button.arrow svg{width:calc(16px / var(--compact));height:calc(16px / var(--compact))}
+@media(max-width:440px){
+  #flow:not(.expanded) .rack button.arrow{width:calc(26px / var(--compact))}
+  #flow:not(.expanded) .rack .backward{left:calc(50% - (var(--capsule)/2 - 6px)/var(--compact))}
+  #flow:not(.expanded) .rack .forward{right:calc(50% - (var(--capsule)/2 - 6px)/var(--compact))}
+}

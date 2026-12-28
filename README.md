@@ -92,3 +92,11 @@ window.grandPlayerEffects.setBackground({
 Use the ordinary background preset menu to return to a built-in scene. If your page needs its own canvas or renderer, choose Off and use the shared audio feed directly.
 
 To use your own controls, pass an existing audio element with `GrandMusicPlayer({ audio })`. Call `await player.play(file)` with a local File. It returns false when a newer selection takes over. Use `player.audio.pause()` to pause and `player.audio.play()` to resume. Call `player.clear()` to release the track when removing the player.
+
+## Playlist and timing
+
+Open ⋯ beside a track to view lyrics without changing playback. Drag rows to reorder them or use Play next and Move to end. Removing a queued track leaves saved copies intact.
+
+Select Song.mp3 and Song.info.txt together for song notes. For a website, use Song.info.json with {"description":"About this song","url":"https://example.com/song"}. Both fields are optional. Only HTTP and HTTPS links are displayed. Song.txt remains a lyrics file.
+
+The 10 demo MP3s are encoded at 96 kbps without embedded metadata. Each demo MP3 has a matching enhanced LRC file in audio/ with line and word timestamps in milliseconds. Times between vocal matches are estimates. The player loads the timing alongside the recording and falls back to scanning when timing is missing.

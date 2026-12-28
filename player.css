@@ -476,3 +476,35 @@ body { background: radial-gradient(ellipse at 70% 40%, #472347, #070816 85%) fix
   box-shadow: none;
 }
 #config-status { color: #ffd65a; font-size: 13px; }
+.lyric-offset { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
+.lyric-offset button { min-height: 32px; padding: 0 8px; font-size: 12px; }
+#lyricOffset { flex: 1; min-width: 72px; text-align: center; color: var(--gold); font-variant-numeric: tabular-nums; }
+
+#playlist .track-options { min-width: 34px; padding: 0; font: 700 20px/1 system-ui; background: transparent; border: 0; box-shadow: none; }
+#playlist .track-options:is(:hover,[aria-expanded=true]) { background: #777b9b44; color: var(--gold); }
+#playlist li[data-drop=before] { box-shadow: inset 0 2px var(--gold); }
+#playlist li[data-drop=after] { box-shadow: inset 0 -2px var(--gold); }
+#trackMenu, #trackDetails {
+  color: #f4f6ff; background: #111528; border: 1px solid #51597b;
+  border-radius: 12px; box-shadow: 0 14px 42px #0009; font: 14px/1.5 system-ui, sans-serif;
+}
+#trackMenu { inset: auto; margin: 0; padding: 5px; width: min(196px,95vw); max-height: 95dvh; }
+#trackMenu button { display: flex; justify-content: flex-start; width: 100%; border: none; background: transparent; box-shadow: none; }
+#trackMenu button:enabled:is(:hover,:focus-visible) { background: #303756; color: #ffde77; }
+#trackMenu button:disabled { opacity: .5; }
+#trackDetails { width: min(490px,94vw); max-height: 80dvh; padding: 20px; overflow-wrap: anywhere; }
+#trackDetails::backdrop { background: #020414aa; }
+#trackDetails form { float: right; }
+#trackDetails h2 { margin: 0; color: #ffde77; }
+#trackDetails h3 { clear: both; margin: 14px 0; }
+#detailBody { white-space: pre-wrap; line-height: 1.8; }
+#detailSite { display: inline-block; margin-top: 14px; color: #9ddaff; }
+
+#trackMenu a { display: flex; align-items: center; min-height: 38px; padding: 0 13px; font-size: 13px; font-weight: 600; text-decoration: none; color: #9ddaff; }
+#trackMenu a:is(:hover,:focus-visible) { background: #303756; border-radius: 7px; }
+
+#words .lyric-context { font-size: .92em; color: #a7b2ce; line-height: 1.45; padding: .3em 0; }
+#words .current { padding: .35em 0; }
+#words .current span, .synced .current span { cursor: pointer; }
+#words .current span:focus-visible, .synced .current span:focus-visible { outline: 1px solid currentColor; }
+[data-skin=day] #words .lyric-context { color: #475476; }

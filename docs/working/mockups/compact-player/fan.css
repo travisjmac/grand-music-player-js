@@ -1,0 +1,117 @@
+/* Use the same scroll slots in both sizes. Only the sleeves turn in 3-D. */
+#flow{--compact:.54;width:min(1204px,calc(100vw - 40px),150dvh);--accent:#ffda63;padding-bottom:calc(22px + env(safe-area-inset-bottom))}
+#flow:before{inset:0 0 calc(22px + env(safe-area-inset-bottom));border-radius:22px;background:radial-gradient(ellipse at 50% 17%,#292d53 0%,#161931 48%,#0c1022f5 85%);box-shadow:0 18px 55px #02041644,inset 0 0 0 1px #949cca44}
+#flow .rack{padding:0;gap:0;justify-content:center}
+#flow .shelf{position:relative;gap:0;width:84%;padding:6.2% 0 3%;isolation:isolate;align-items:flex-start}
+#flow .shelf button{flex:0 0 20%;min-width:0;gap:18px;transform:none;overflow:visible}
+#flow .shelf button .sleeve{width:155%;flex-shrink:0;border-radius:5.4%;transform:perspective(940px) translateX(var(--push)) rotateY(var(--angle)) scale(var(--factor));box-shadow:0 5px 17px #0005,inset 0 0 0 1px #fff2;outline-offset:0}
+#flow .shelf button:not(.on) .sleeve{border:1px solid #ffffff27}
+#flow .shelf button.on .sleeve{outline:2px solid #ffdb66;outline-offset:0;box-shadow:0 0 23px #ffda6044,0 8px 22px #0005}
+#flow .shelf button .caption{width:98%;max-width:98%;font:500 clamp(11px,1.27vw,16px)/1.35 "Segoe UI",sans-serif;position:relative;text-align:center}
+#flow .shelf button.on .caption{color:#ffe37c;font-weight:650;font-size:clamp(13px,1.52vw,19px)}
+#flow .shelf button .playing{top:4%;right:4%;padding:5px 10px;gap:5px;border:1px solid #ffda6399;letter-spacing:.04em;font-size:clamp(9px,.95vw,12px);background:#161423ca}
+#flow .shelf button .sleeve img{border-radius:inherit}
+#flow .shelf button .sleeve:after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 0 1px #ffffff20;border-radius:inherit}
+#flow.expanded .shelf button .sleeve{-webkit-box-reflect:below 2px linear-gradient(transparent 83%,#0002)}
+#flow .shelf .caption{z-index:2}
+#flow .shelf button:is(:hover,:focus-visible) .sleeve{translate:0 -2px}
+#flow .rack .arrow{position:absolute;top:46%;translate:0 -50%;width:clamp(33px,4vw,48px);height:auto;aspect-ratio:1;border:1px solid #ffffff45;background:#ffffff0d;z-index:60}
+#flow .rack .backward{left:2%}
+#flow .rack .forward{right:2%}
+#flow .rack .arrow svg{width:52%;height:52%}
+#flow .rack .arrow:disabled{opacity:.58}
+#flow .flow-footer{width:94.4%;margin:0 auto;grid-template-columns:42px minmax(0,24%) auto minmax(65px,1fr) auto auto auto;gap:16px;padding:20px 0 22px;border-top:1px solid #ffffff24}
+#flow .flow-footer .toggle{width:42px;height:42px}
+#flow .flow-footer .toggle svg{width:20px;height:20px}
+#flow .flow-footer .now{font-size:clamp(14px,1.52vw,20px);letter-spacing:-.015em}
+#flow .flow-footer .time,#flow .flow-footer .count{font:clamp(12px,1.18vw,16px) Consolas,monospace;white-space:nowrap}
+#flow .flow-footer input{background-size:100% 6px}
+#flow .flow-footer input::-webkit-slider-thumb{width:15px;height:15px}
+#flow .flow-footer .flow-volume{width:clamp(65px,9vw,114px)}
+#flow .flow-footer .sound{gap:8px}
+#flow .flow-footer .flow-mute svg{width:23px;height:23px}
+#flow .rack:before{inset:calc(6.2% - 7px) 0 9%;background:linear-gradient(135deg,#252947e3,#0e1229db);border-radius:25px}
+#flow:not(.expanded) .rack{translate:0 22px}
+#flow:not(.expanded) .shelf{padding:3% 0 1.8%}
+#flow:not(.expanded) .shelf button{gap:0}
+#flow:not(.expanded) .caption{height:0;pointer-events:none}
+#flow:not(.expanded) .rack .arrow{top:50%}
+#flow:not(.expanded) .rack:before{inset:0}
+#flow .dock-handle{bottom:0;height:34px}
+#flow.expanded .dock-handle{height:24px}
+#flow .dock-handle span{background:#67718c}
+#flow:not(.expanded){padding-bottom:calc(48px + env(safe-area-inset-bottom))}
+@media(max-width:900px){
+#flow .flow-footer{gap:8px;padding:11px 0 14px}
+#flow .flow-footer .toggle{height:33px;width:33px}
+#flow .flow-footer .now{font-size:13px}
+#flow .shelf button{gap:12px}
+}
+@media(max-width:720px){
+#flow{--compact:.74;width:min(575px,calc(100vw - 12px))}
+#flow .shelf{width:80%;padding:6.5% 0 4%}
+#flow .shelf button{flex-basis:33.3333%}
+#flow .shelf button .sleeve{width:136%}
+#flow .shelf button .caption{font-size:11px}
+#flow .shelf button.on .caption{font-size:12px}
+#flow .rack .arrow{width:8%}
+#flow .rack .backward{left:1%}
+#flow .rack .forward{right:1%}
+#flow .flow-footer{grid-template-columns:34px minmax(0,1fr) auto auto;gap:2px 7px;width:93%}
+#flow .flow-footer .time,#flow .flow-footer .count{font-size:11px}
+#flow .flow-footer .flow-volume{width:60px}
+#flow .flow-footer .at{grid-column:1;grid-row:2}
+#flow .flow-footer .flow-seek{grid-column:2/4;grid-row:2}
+#flow .flow-footer .length{grid-column:4;grid-row:2}
+#flow .playing svg{width:11px}
+#flow .shelf button .playing{font-size:0;padding:3px;gap:0}
+}
+@media(max-width:440px){#flow .flow-footer .count{display:none}#flow .flow-footer .sound{grid-column:3/5}}
+@media(max-height:550px) and (orientation:landscape){#flow{width:min(95vw,126dvh)}#flow .shelf{padding-block:12px 8px}#flow .flow-footer{padding-block:5px}}
+
+#flow.expanded .flow-footer{max-height:112px}
+#flow .flow-footer .now{min-width:0;width:100%}
+#flow .shelf button .caption{display:block;white-space:nowrap;text-overflow:ellipsis}
+#flow .shelf button.on .caption{line-height:1.15}
+#flow .shelf button .sleeve{background-color:#0b0f1d}
+#flow .shelf button.on .sleeve{background-color:#0b0f1d}
+#flow .shelf button.on .sleeve .meter{height:2px}
+#flow.expanded .rack .arrow{top:44%}
+#flow:not(.expanded) .shelf button .sleeve{box-shadow:0 7px 15px #0005}
+#flow:not(.expanded) .shelf button.on .sleeve{box-shadow:0 0 12px #ffda6344,0 6px 14px #0006}
+@media(max-width:720px){#flow .shelf button .sleeve{width:131%}#flow .shelf button .caption{max-width:98%}#flow .shelf button.on .caption{font-size:12px}}
+@media(prefers-reduced-motion:reduce){#flow .shelf button .sleeve{transform:translateX(var(--push)) scale(var(--factor))}}
+#flow .shelf button{scroll-snap-align:center}
+#flow .shelf .wing{scroll-snap-align:none}
+#flow .shelf .sleeve{pointer-events:none}
+#flow .shelf button .sleeve{pointer-events:auto;will-change:transform}
+#flow .shelf .offstage .sleeve{pointer-events:none}
+#flow .shelf.dragging .sleeve{pointer-events:none}
+#flow .shelf button:hover .sleeve{translate:0 0}
+@media(max-width:720px){#flow .shelf button.wing-2{display:none}}
+@media(hover:hover) and (pointer:fine){
+  #flow .shelf:not(.dragging,.moving):has(button:hover) button:not(:hover) .sleeve{scale:.92}
+  #flow .shelf:not(.dragging,.moving) button:hover{z-index:70!important}
+  #flow .shelf:not(.dragging,.moving) button:hover .sleeve{transform:perspective(940px) translateX(clamp(-14%,var(--push),14%)) rotateY(0deg) scale(max(.79,var(--factor)));scale:1.085;translate:0 -3px;box-shadow:0 8px 21px #02041599}
+  #flow .shelf.moving button:hover .overlay{opacity:0}
+}
+@media(prefers-reduced-motion:no-preference){
+  #flow .shelf button .sleeve{transition:transform .2s ease,scale .18s ease,translate .18s ease,box-shadow .18s ease}
+}
+#flow .shelf:is(.moving,.dragging) button .sleeve{transition:none}
+@media(min-width:721px) and (hover:hover) and (pointer:fine){
+  #flow .shelf:not(.dragging,.moving) button[data-edge]:hover .sleeve{transform:translateX(calc(var(--edge-shift) * 1%)) scale(.79)}
+}
+.cover-tooltip{
+  position:fixed;z-index:125;pointer-events:none;
+  max-width:min(350px,calc(100vw - 12px));padding:7px 13px;
+  border:1px solid #ffdb6661;border-radius:9px;background:#0c1024f7;
+  box-shadow:0 5px 15px #0004;color:#ffe493;
+  font:600 14px/1.35 "Segoe UI",sans-serif;text-align:center;
+  overflow-wrap:anywhere;text-wrap:balance;
+}
+.cover-tooltip:after{
+  content:"";position:absolute;left:var(--pointer);bottom:-5px;
+  width:8px;height:8px;background:#0c1024;transform:translateX(-50%) rotate(45deg);
+  border:solid #ffdb6661;border-width:0 1px 1px 0;
+}
