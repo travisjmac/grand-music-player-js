@@ -439,3 +439,40 @@ body.minimized:not(.showtime) #effectsWindow:not(.floating) { position: fixed; l
 #scanStatus:empty { display: none; }
 .current [data-time] { cursor: pointer; }
 .current [data-time]:hover, .current [data-time]:focus-visible { text-decoration: underline; }
+
+/* Match the Grand Backgrounds home page without styling the transport controls. */
+body { background: radial-gradient(ellipse at 70% 40%, #472347, #070816 85%) fixed; }
+#configuration {
+  width: min(1120px, calc(100vw - 32px));
+  min-width: 0;
+  margin: 0 auto 48px;
+  font: 16px/1.6 system-ui, sans-serif;
+  color: #c1c7df;
+}
+.showtime #configuration, .minimized #configuration { display: none; }
+#configuration .source-links { text-align: center; font-size: 14px; }
+#configuration a { color: #8fd4ff; text-underline-offset: 4px; }
+#configuration h2 { margin: 44px 0 12px; color: #f7f8ff; line-height: 1.2; }
+#configuration .code {
+  position: relative;
+  padding: 22px;
+  border: 1px solid #2b315d;
+  border-radius: 16px;
+  background: rgba(17,20,42,.94);
+  margin: 14px 0;
+}
+#configuration pre { margin: 0; padding-top: 20px; line-height: 1.8; font-size: 13px; overflow: auto; }
+#configuration code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; color: #b9d7ff; }
+#configuration .copy {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 6px 10px;
+  min-height: 30px;
+  color: #ffd65a;
+  border: 1px solid #ffd65a55;
+  border-radius: 8px;
+  background: #070816;
+  box-shadow: none;
+}
+#config-status { color: #ffd65a; font-size: 13px; }
