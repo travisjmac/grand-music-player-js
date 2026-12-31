@@ -67,6 +67,16 @@ function setupVisuals(player, tracks) {
     heat.append(group);
   }
   preset.disabled = !window.GrandFireworks;
+  // The renderer reads detailed meters directly from the player's existing audio graph.
+  let liveMeter = false;
+  function syncMeter() {
+    const needed = !!(scene && analyser && !sky.hidden && !previewTimer && !media.paused && !media.seeking
+      && scene.needsDetailedAudio);
+    if (needed === liveMeter) return;
+    if (needed) scene.connectAudio(analyser);
+    else scene.setAudio(response);
+    liveMeter = needed;
+  }
   let analyser, previewTimer, hits = 0, started = false;
   let lastCue = null;
   let nextBurst = 8, nextLyric = 16, lastBurst = -Infinity;
@@ -110,6 +120,7 @@ function setupVisuals(player, tracks) {
       scene.set(config);
       scene.resume();
     }
+    syncMeter();
   }
   function changeHeat() {
     stopPreview();
@@ -126,6 +137,7 @@ function setupVisuals(player, tracks) {
     sky.hidden = !config;
     if (!config) {
       scene?.pause();
+      syncMeter();
       mix();
     } else {
       bands.forEach((input,index) => { input.value = config.response[index]; });
@@ -401,10 +413,12 @@ function setupVisuals(player, tracks) {
     lastPulse=-Infinity;
     previousFrame = accent = 0;
     for (const key of Object.keys(response)) response[key] = 0;
-    if (!previewTimer && !sky.hidden) scene?.setAudio(response);
+    liveMeter = false;
+    if (!previewTimer) scene?.setAudio(response);
   }
   function driveBackground(bins, now) {
     if (!scene || sky.hidden || previewTimer || !edges) return;
+    if (liveMeter || media.paused || media.seeking) return;
     const dt = previousFrame ? Math.min(.1,(now - previousFrame) / 1000) : 1 / 60;
     previousFrame = now;
     function band(i) {
@@ -437,7 +451,10 @@ function setupVisuals(player, tracks) {
     response.level = .35 * response.bass + .5 * response.mid + .15 * response.treble;
     scene.setAudio(response);
   }
+  media.addEventListener('playing', syncMeter);
+  media.addEventListener('seeked', syncMeter);
   media.addEventListener('pause', resetResponse);
+  media.addEventListener('seeking', resetResponse);
   media.addEventListener('trackchange', resetResponse);
 
   function listen(input) {
@@ -446,6 +463,7 @@ function setupVisuals(player, tracks) {
     const hz = input.context.sampleRate / input.fftSize;
     edges = [25,160,2200,11000].map(f => Math.min(input.frequencyBinCount,Math.max(1,Math.round(f/hz))));
     resetResponse();
+    syncMeter();
   }
   function stopPreview() {
     if (!previewTimer) return;
@@ -453,6 +471,7 @@ function setupVisuals(player, tracks) {
     previewTimer = null;
     preview.textContent = 'Preview effects';
     scene?.setAudio(analyser ? response : null);
+    syncMeter();
   }
   preview.onclick = () => {
     if (previewTimer) return stopPreview();
@@ -468,11 +487,17 @@ function setupVisuals(player, tracks) {
     }
     preview.textContent = 'Stop preview';
     previewTimer = setInterval(pulse,50);
+    syncMeter();
     pulse();
   };
   function destroy() {
     clearInterval(previewTimer);
     unsubscribe?.();
+    media.removeEventListener('playing', syncMeter);
+    media.removeEventListener('seeked', syncMeter);
+    media.removeEventListener('pause', resetResponse);
+    media.removeEventListener('seeking', resetResponse);
+    media.removeEventListener('trackchange', resetResponse);
     scene?.destroy();
     show?.destroy();
   }
