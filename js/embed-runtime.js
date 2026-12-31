@@ -30,7 +30,7 @@ function createEnvironment(root,shadow,options,assetBase){
   const value=Reflect.get(target,key,target);return typeof value==='function'?value.bind(target):value;
  }});
  const windowValues={document:doc,grandMusicPlayerOptions:options,requestAnimationFrame:raf,setTimeout:timeout,setInterval:interval};
- const win=new Proxy(values,{get(target,key){if(key in target)return target[key];if(key in windowValues)return windowValues[key];const value=nativeWindow[key];return typeof value==='function'&&['addEventListener','removeEventListener','getComputedStyle','open','focus','getScreenDetails'].includes(key)?(key==='addEventListener'?(type,callback,config)=>listen(nativeWindow,type,callback,config):value.bind(nativeWindow)):value;},set(target,key,value){target[key]=value;return true;}});
+ const win=new Proxy(values,{get(target,key){if(key in target)return target[key];if(key in windowValues)return windowValues[key];const value=nativeWindow[key];return typeof value==='function'&&['addEventListener','removeEventListener','dispatchEvent','getComputedStyle','open','focus','getScreenDetails'].includes(key)?(key==='addEventListener'?(type,callback,config)=>listen(nativeWindow,type,callback,config):value.bind(nativeWindow)):value;},set(target,key,value){target[key]=value;return true;}});
  return{document:doc,window:win,location:new URL(assetBase),assetURL,
   fetch:(input,init)=>nativeWindow.fetch(typeof input==='string'?new URL(input,assetBase):input,init),
   ResizeObserver:observer(nativeWindow.ResizeObserver),MutationObserver:observer(nativeWindow.MutationObserver),
@@ -70,24 +70,15 @@ async function mount(options={}){
  const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.href=new URL('GrandMusicPlayerUI.css',bundleURL).href;
  const styled=new Promise((resolve,reject)=>{sheet.onload=resolve;sheet.onerror=()=>reject(new Error('Player stylesheet failed to load.'));});
  shadow.append(sheet,root);target.append(host);instances.set(target,host);
- let env,app,restoreBackdrop=()=>{};
+ let env,app,contentBackdrop;
  try{
   await Promise.all([styled,dependency(new URL('../vendor/GrandBackgrounds.scope-fixed.js',bundleURL).href,'GrandBackgrounds'),dependency(new URL('../vendor/jsmediatags.min.js',bundleURL).href,'jsmediatags'),dependency('https://cdn.jsdelivr.net/gh/travisjmac/grand-fireworks-js@v1.11.1/dist/GrandFireworks.min.js','GrandFireworks')]);
   env=createEnvironment(root,shadow,settings,base);app=runPlayer(env);app.root=root;app.window=env.window;
   await app.ui.ready;
-  if(typeof settings.contentTarget==='string'){
-   const content=document.querySelector(settings.contentTarget);
-   if(content&&content!==document.body&&content!==document.documentElement){
-    const previous=content.style.backgroundColor,previousZ=content.style.zIndex,previousPosition=content.style.position;
-    const value=Number(settings.contentBackdropOpacity??.8),opacity=Math.max(0,Math.min(1,Number.isFinite(value)?value:.8));
-    const backdrop=()=>{const on=root.classList.contains('visualizations-on')&&root.dataset.visualizationPlacement==='background';content.style.backgroundColor=on?'rgb(8 13 29 / '+opacity+')':previous;if(on){if(getComputedStyle(content).position==='static')content.style.position='relative';content.style.zIndex='1';}else{content.style.zIndex=previousZ;content.style.position=previousPosition;}};
-    root.addEventListener('effectschange',backdrop);new env.MutationObserver(backdrop).observe(root,{attributes:true,attributeFilter:['class','data-visualization-placement']});
-    restoreBackdrop=()=>{content.style.backgroundColor=previous;content.style.zIndex=previousZ;content.style.position=previousPosition;};backdrop();
-   }
-  }
+  contentBackdrop=createContentBackdrop({root,target:settings.contentTarget,opacity:settings.contentBackdropOpacity});
   applySettings(app,settings);
   if(settings.placement==='inline'){host.style.display='block';host.style.minHeight='640px';root.classList.add('embed-inline');}
-  return{audio:app.player.audio,root:shadow,player:app.player,setLayout:app.ui.setLayout,setPlacement:app.ui.setPlacement,configure:app.ui.configure,openVisualizations:()=>app.window.visualizationPanel.open(),get configuration(){return app.ui.configuration;},destroy(){restoreBackdrop();app.window.grandDisplayActions?.stop();app.visuals.destroy();app.player.destroy();env.destroy();host.remove();instances.delete(target);}};
- }catch(error){restoreBackdrop();app?.visuals.destroy();app?.player.destroy();env?.destroy();host.remove();instances.delete(target);throw error;}
+  return{audio:app.player.audio,root:shadow,player:app.player,setLayout:app.ui.setLayout,setPlacement:app.ui.setPlacement,configure:app.ui.configure,openVisualizations:()=>app.window.visualizationPanel.open(),get configuration(){return app.ui.configuration;},get contentTarget(){return contentBackdrop.target;},get contentDetectionReason(){return contentBackdrop.reason;},refreshContentTarget:()=>contentBackdrop.refresh(),destroy(){contentBackdrop.destroy();app.window.grandDisplayActions?.stop();app.visuals.destroy();app.player.destroy();env.destroy();host.remove();instances.delete(target);}};
+ }catch(error){contentBackdrop?.destroy();app?.visuals.destroy();app?.player.destroy();env?.destroy();host.remove();instances.delete(target);throw error;}
 }
-window.GrandMusicPlayerUI={mount,version:'0.2.1'};
+window.GrandMusicPlayerUI={mount,version:'0.2.2'};

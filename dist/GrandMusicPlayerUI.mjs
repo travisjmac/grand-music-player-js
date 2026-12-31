@@ -944,7 +944,7 @@ function runPlayer(env) {
       lifecycle.abort();
     } };
   };
-  window2.GrandMusicPlayer.version = "0.2.1";
+  window2.GrandMusicPlayer.version = "0.2.2";
   ;
   window2.grandPlayerPreferences = {
     getItem(key) {
@@ -6230,6 +6230,110 @@ function runPlayer(env) {
   }
   return { player, ui: window2.grandPlayerUI, visuals, queue };
 }
+var excludedContent = 'nav,aside,header,footer,dialog,[popover],[role="navigation"],[role="dialog"],[role="complementary"],grand-music-player,[data-grand-music-player-host]';
+var contentSelectors = 'main,[role="main"],#main-content,#mainContent,#content,#page-content,#site-content,.main-content,.site-content,.page-content,.content-wrapper,.entry-content,.post-content,.content,article';
+function visibleContent(element, doc) {
+  if (element === doc.body || element === doc.documentElement || element.closest(excludedContent) || element.closest('[hidden],[inert],[aria-hidden="true"]')) return false;
+  const view = doc.defaultView, rect = element.getBoundingClientRect();
+  if (rect.width < 180 || rect.height < 100 || rect.right <= 0 || rect.left >= view.innerWidth) return false;
+  for (let node = element; node && node !== doc.body; node = node.parentElement) {
+    const style = view.getComputedStyle(node);
+    if (style.display === "none" || style.visibility !== "visible" || Number(style.opacity) === 0 || ["fixed", "sticky", "absolute"].includes(style.position)) return false;
+  }
+  return true;
+}
+function detectContentTarget(doc = document) {
+  const width = doc.defaultView.innerWidth, found = [];
+  for (const element of [...doc.querySelectorAll(contentSelectors)].slice(0, 128)) {
+    if (!visibleContent(element, doc)) continue;
+    const rect = element.getBoundingClientRect(), text = (element.innerText || "").replace(/\s+/g, " ").trim();
+    if (text.length < 120 || element.querySelectorAll("p,h1,h2,h3,table,label,li").length < 2) continue;
+    if (width > 760 && (rect.width > width * 0.98 || rect.left < 8 || rect.right > width - 8)) continue;
+    if (Math.abs(rect.left + rect.width / 2 - width / 2) > Math.max(48, width * 0.15)) continue;
+    const semantic = element.matches('main,[role="main"]'), article = element.matches("article");
+    let score = semantic ? 100 : article ? 72 : 84;
+    score += Math.min(8, Math.log2(Math.max(1, text.length / 120)) * 2);
+    if (element.querySelector('aside,[role="complementary"]')) score -= 45;
+    if (element.querySelector('nav,[role="navigation"]')) score -= 8;
+    found.push({ element, score, reason: semantic ? "semantic-main" : article ? "article" : "content-wrapper" });
+  }
+  found.sort((a, b) => b.score - a.score);
+  const best = found[0];
+  if (!best || best.score < 72) return { element: null, reason: "not-found" };
+  if (found.some((item) => item !== best && best.score - item.score < 10 && !best.element.contains(item.element) && !item.element.contains(best.element))) return { element: null, reason: "ambiguous" };
+  return { element: best.element, reason: best.reason };
+}
+function createContentBackdrop({ root, target, opacity = 0.8, doc = document }) {
+  const view = doc.defaultView, auto = target === "auto", amount = Number(opacity), alpha = Math.max(0, Math.min(1, Number.isFinite(amount) ? amount : 0.8));
+  let selected = null, reason = "disabled", saved = null, applied = null, frame = 0, destroyed = false;
+  function restore() {
+    if (selected && saved && selected.style.getPropertyValue("background-color") === applied && selected.style.getPropertyPriority("background-color") === "important") {
+      if (saved.value) selected.style.setProperty("background-color", saved.value, saved.priority);
+      else selected.style.removeProperty("background-color");
+    }
+    saved = applied = null;
+  }
+  function choose() {
+    if (auto) return detectContentTarget(doc);
+    if (typeof target !== "string" || !target.trim()) return { element: null, reason: "disabled" };
+    try {
+      const element = doc.querySelector(target);
+      return element && element !== doc.body && element !== doc.documentElement && !element.closest("grand-music-player,[data-grand-music-player-host]") ? { element, reason: "explicit" } : { element: null, reason: element ? "unsafe-target" : "not-found" };
+    } catch {
+      return { element: null, reason: "invalid-selector" };
+    }
+  }
+  function refresh() {
+    if (destroyed) return;
+    if (frame) {
+      view.cancelAnimationFrame(frame);
+      frame = 0;
+    }
+    const next = choose();
+    reason = next.reason;
+    if (next.element !== selected) {
+      restore();
+      selected = next.element;
+    }
+    const active = root.classList.contains("visualizations-on") && root.dataset.visualizationPlacement === "background";
+    if (!active || !selected) {
+      restore();
+      return;
+    }
+    const value = selected.style.getPropertyValue("background-color"), priority = selected.style.getPropertyPriority("background-color");
+    if (saved && value === applied && priority === "important") return;
+    saved = { value, priority };
+    selected.style.setProperty("background-color", "rgb(8 13 29 / " + alpha + ")", "important");
+    applied = selected.style.getPropertyValue("background-color");
+  }
+  function schedule() {
+    if (!destroyed && !frame) frame = view.requestAnimationFrame(() => {
+      frame = 0;
+      refresh();
+    });
+  }
+  const rootObserver = new view.MutationObserver(schedule);
+  rootObserver.observe(root, { attributes: true, attributeFilter: ["class", "data-visualization-placement"] });
+  const pageObserver = new view.MutationObserver(schedule);
+  if (auto || typeof target === "string") pageObserver.observe(doc.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["class", "style", "hidden", "aria-hidden", "id", "role"] });
+  view.addEventListener("resize", schedule);
+  root.addEventListener("effectschange", schedule);
+  refresh();
+  return { refresh, get target() {
+    return selected;
+  }, get reason() {
+    return reason;
+  }, destroy() {
+    destroyed = true;
+    if (frame) view.cancelAnimationFrame(frame);
+    rootObserver.disconnect();
+    pageObserver.disconnect();
+    view.removeEventListener("resize", schedule);
+    root.removeEventListener("effectschange", schedule);
+    restore();
+    selected = null;
+  } };
+}
 var instances = /* @__PURE__ */ new WeakMap();
 var dependencyLoads = /* @__PURE__ */ new Map();
 function dependency(src, globalName) {
@@ -6307,7 +6411,7 @@ function createEnvironment(root, shadow, options, assetBase) {
     if (key in target) return target[key];
     if (key in windowValues) return windowValues[key];
     const value = nativeWindow[key];
-    return typeof value === "function" && ["addEventListener", "removeEventListener", "getComputedStyle", "open", "focus", "getScreenDetails"].includes(key) ? key === "addEventListener" ? (type, callback, config) => listen(nativeWindow, type, callback, config) : value.bind(nativeWindow) : value;
+    return typeof value === "function" && ["addEventListener", "removeEventListener", "dispatchEvent", "getComputedStyle", "open", "focus", "getScreenDetails"].includes(key) ? key === "addEventListener" ? (type, callback, config) => listen(nativeWindow, type, callback, config) : value.bind(nativeWindow) : value;
   }, set(target, key, value) {
     target[key] = value;
     return true;
@@ -6415,8 +6519,7 @@ async function mount(options = {}) {
   shadow.append(sheet, root);
   target.append(host);
   instances.set(target, host);
-  let env, app, restoreBackdrop = () => {
-  };
+  let env, app, contentBackdrop;
   try {
     await Promise.all([styled, dependency(new URL("../vendor/GrandBackgrounds.scope-fixed.js", bundleURL).href, "GrandBackgrounds"), dependency(new URL("../vendor/jsmediatags.min.js", bundleURL).href, "jsmediatags"), dependency("https://cdn.jsdelivr.net/gh/travisjmac/grand-fireworks-js@v1.11.1/dist/GrandFireworks.min.js", "GrandFireworks")]);
     env = createEnvironment(root, shadow, settings, base);
@@ -6424,32 +6527,7 @@ async function mount(options = {}) {
     app.root = root;
     app.window = env.window;
     await app.ui.ready;
-    if (typeof settings.contentTarget === "string") {
-      const content = document.querySelector(settings.contentTarget);
-      if (content && content !== document.body && content !== document.documentElement) {
-        const previous = content.style.backgroundColor, previousZ = content.style.zIndex, previousPosition = content.style.position;
-        const value = Number(settings.contentBackdropOpacity ?? 0.8), opacity = Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0.8));
-        const backdrop = () => {
-          const on = root.classList.contains("visualizations-on") && root.dataset.visualizationPlacement === "background";
-          content.style.backgroundColor = on ? "rgb(8 13 29 / " + opacity + ")" : previous;
-          if (on) {
-            if (getComputedStyle(content).position === "static") content.style.position = "relative";
-            content.style.zIndex = "1";
-          } else {
-            content.style.zIndex = previousZ;
-            content.style.position = previousPosition;
-          }
-        };
-        root.addEventListener("effectschange", backdrop);
-        new env.MutationObserver(backdrop).observe(root, { attributes: true, attributeFilter: ["class", "data-visualization-placement"] });
-        restoreBackdrop = () => {
-          content.style.backgroundColor = previous;
-          content.style.zIndex = previousZ;
-          content.style.position = previousPosition;
-        };
-        backdrop();
-      }
-    }
+    contentBackdrop = createContentBackdrop({ root, target: settings.contentTarget, opacity: settings.contentBackdropOpacity });
     applySettings(app, settings);
     if (settings.placement === "inline") {
       host.style.display = "block";
@@ -6458,8 +6536,12 @@ async function mount(options = {}) {
     }
     return { audio: app.player.audio, root: shadow, player: app.player, setLayout: app.ui.setLayout, setPlacement: app.ui.setPlacement, configure: app.ui.configure, openVisualizations: () => app.window.visualizationPanel.open(), get configuration() {
       return app.ui.configuration;
-    }, destroy() {
-      restoreBackdrop();
+    }, get contentTarget() {
+      return contentBackdrop.target;
+    }, get contentDetectionReason() {
+      return contentBackdrop.reason;
+    }, refreshContentTarget: () => contentBackdrop.refresh(), destroy() {
+      contentBackdrop.destroy();
       app.window.grandDisplayActions?.stop();
       app.visuals.destroy();
       app.player.destroy();
@@ -6468,7 +6550,7 @@ async function mount(options = {}) {
       instances.delete(target);
     } };
   } catch (error) {
-    restoreBackdrop();
+    contentBackdrop?.destroy();
     app?.visuals.destroy();
     app?.player.destroy();
     env?.destroy();
@@ -6477,7 +6559,7 @@ async function mount(options = {}) {
     throw error;
   }
 }
-var GrandMusicPlayerUI_module_default = { mount, version: "0.2.1" };
+var GrandMusicPlayerUI_module_default = { mount, version: "0.2.2" };
 export {
   GrandMusicPlayerUI_module_default as default,
   mount

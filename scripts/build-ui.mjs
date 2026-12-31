@@ -17,10 +17,11 @@ code=code.replace("document.getElementById('flow').classList", "document.getElem
 code=code.replaceAll("'assets/grand-music-player-conductor.png'","assetURL('assets/grand-music-player-conductor.png')");
 const wrapper=`function runPlayer(env){\nconst {document,window,location,fetch,assetURL,ResizeObserver,MutationObserver,requestAnimationFrame,cancelAnimationFrame,setTimeout,clearTimeout,setInterval,clearInterval}=env;\nfunction loadCoverFlow(){${cover}\n}\nfunction loadCoverDock(){${dock}\n}\n${code}\nreturn {player,ui:window.grandPlayerUI,visuals,queue};\n}\n`;
 const runtime=await read('js/embed-runtime.js');
-const source=`const bundleURL=document.currentScript.src;\nconst playerTemplate=${JSON.stringify(template)};\n${wrapper}\n${runtime}`;
+const detection=(await read('js/content-detection.js')).replace(/^export /gm,'');
+const source=`const bundleURL=document.currentScript.src;\nconst playerTemplate=${JSON.stringify(template)};\n${wrapper}\n${detection}\n${runtime}`;
 await build({stdin:{contents:source,resolveDir:process.cwd(),sourcefile:'GrandMusicPlayerUI.source.js'},bundle:true,format:'iife',outfile:'dist/GrandMusicPlayerUI.js'});
 await build({entryPoints:['dist/GrandMusicPlayerUI.js'],minify:true,outfile:'dist/GrandMusicPlayerUI.min.js'});
-const moduleSource=source.replace('const bundleURL=document.currentScript.src;','const bundleURL=import.meta.url;').replace("window.GrandMusicPlayerUI={mount,version:'0.2.1'};","export {mount}; export default {mount,version:'0.2.1'};");
+const moduleSource=source.replace('const bundleURL=document.currentScript.src;','const bundleURL=import.meta.url;').replace("window.GrandMusicPlayerUI={mount,version:'0.2.2'};","export {mount}; export default {mount,version:'0.2.2'};");
 await build({stdin:{contents:moduleSource,resolveDir:process.cwd(),sourcefile:'GrandMusicPlayerUI.module.js'},bundle:true,format:'esm',outfile:'dist/GrandMusicPlayerUI.mjs'});
 const styles=['player.css','playlist-panel.css','player-maximize.css','player-layouts.css',...['flow.css','dock.css','fan.css','geometry.css','resting.css'].map(name=>'docs/working/mockups/compact-player/'+name),'slimline.css','visualization-panel.css','visualization-placement.css','player-themes.css'];
 let css=(await Promise.all(styles.map(read))).join('\n').replace(/:root/g,'.grand-player-root').replace(/\bbody\b/g,'.grand-player-root');
