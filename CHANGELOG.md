@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.5
+
+- Add `restore()` and `openLyrics()` to the mounted player, so a button on the host page can open a minimized or auto-hidden player and its lyrics in any layout. Neither starts playback.
+- Repair the site's player and workbench, whose script addresses were damaged in 0.2.4. A test now checks that every file a page names exists.
+- Open Cover Flow's Lyrics and Playlist windows inside the visible window.
+
 ## 0.2.4
 
 - Add a configuration preview, copyable embed settings, and a separate methods and properties reference.

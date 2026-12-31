@@ -38,6 +38,24 @@ function fmt(value){return Math.floor((value||0)/60)+':'+String(Math.floor((valu
     window.placePlayer(floating?{x:box.left,y:box.top}:{x:(innerWidth-workspace.offsetWidth)/2,y:(innerHeight-workspace.offsetHeight)/2});
   }
   window.revealPlayer=revealRestored;
+  function restorePlayer(){
+    if(layout!=='coverflow'&&classic.classList.contains('mini'))document.getElementById('mini').click();
+    else revealRestored();
+    window.playerMaximize.reveal();return true;
+  }
+  function openLyrics(){
+    restorePlayer();const panel=window.grandPlayerPanels.lyricsPanel;
+    if(!panel.visible){
+      if(layout==='slimline'){window.grandSlimline.sync();window.grandSlimline.openPanel('lyricsPanel');}
+      else if(layout==='coverflow')flowPopup('lyricsPanel');
+      else panel.open();
+      // An inline player can sit at the window's lower edge, leaving no room below it.
+      const box=panel.panel.getBoundingClientRect(),owner=classic.getBoundingClientRect();
+      if(!panel.panel.classList.contains('playlist-inline')&&box.top+Math.min(box.height,110)>innerHeight)panel.floatAt(owner.right+box.width<=innerWidth?owner.right:owner.left,owner.top);
+    }
+    // Closing the panel hands focus back to the button that opened it.
+    panel.panel.querySelector('header').focus({preventScroll:true});return true;
+  }
   function setPlacement(value){if(layout==='classic'&&['left','right'].includes(value)){window.playerMaximize.set(true,value==='left'?'top-left':'right');return true;}if(layout==='slimline'){if(!['floating','bottom'].includes(value))return false;window.playerMaximize.set(value==='bottom','bottom');if(value==='bottom')return true;}if(!['inline','floating'].includes(value))return false;window.playerMaximize.set(false);placement=value;document.body.dataset.playerPlacement=value;if(value==='inline'){workspace.classList.remove('floating');workspace.style.removeProperty('left');workspace.style.removeProperty('top');}else{const box=workspace.getBoundingClientRect();workspace.classList.add('floating');workspace.style.left=Math.round(box.left)+'px';workspace.style.top=Math.round(box.top)+'px';}return true;}
   menu.querySelector('select').onchange=event=>setLayout(event.target.value);menu.querySelector('[aria-label="Player placement"]').onchange=event=>setPlacement(event.target.value);
   host.querySelector('.flow-playlist').onclick=()=>{window.grandPlaylistPanel.setDock('free');window.grandPlaylistPanel.open();};host.querySelector('.flow-settings').onclick=()=>{flowMenu.showPopover();flowMenu.style.left=Math.max(8,innerWidth-flowMenu.offsetWidth-16)+'px';flowMenu.style.top='54px';};host.querySelector('.flow-visuals').onclick=()=>window.visualizationPanel.open();
@@ -64,7 +82,7 @@ function fmt(value){return Math.floor((value||0)/60)+':'+String(Math.floor((valu
   for(const event of ['timeupdate','playing','pause','loadedmetadata'])audio.addEventListener(event,()=>{if(event==='loadedmetadata'&&controller){songs[queue.currentIndex][3]=Number.isFinite(audio.duration)?audio.duration:272;}syncPlayback();});document.addEventListener('playerqueuechange',syncCatalog);document.addEventListener('playerartworkchange',syncCatalog);
   const bannerVisuals=document.getElementById('banner-visualizer-settings');if(bannerVisuals)bannerVisuals.onclick=()=>window.visualizationPanel.open('backgrounds');
   window.grandSlimline=setupSlimline({openLayout:()=>menuButton.click()});
-  window.grandPlayerUI={setLayout,setPlacement,configure(next={}){if(next.allowedLayouts)allowed=filterAllowed(next.allowedLayouts);if(next.controls)Object.assign(options.controls ||= {},next.controls);applyControls();choices();if(!allowed.includes(layout))setLayout(allowed[0]);return this.configuration;},get configuration(){return{layout,minimized:document.body.classList.contains('minimized'),placement:layout==='coverflow'||layout==='slimline'&&window.playerMaximize.active?'bottom':layout==='slimline'?'floating':window.playerMaximize.active?(window.playerMaximize.edge==='right'?'right':'left'):placement,allowedLayouts:[...allowed],controls:{playlist:options.controls?.playlist!==false,settings:options.controls?.settings!==false,visualizations:options.controls?.visualizations!==false}};},get bottomOnly(){return layout==='coverflow';}};
+  window.grandPlayerUI={setLayout,setPlacement,restore:restorePlayer,openLyrics,configure(next={}){if(next.allowedLayouts)allowed=filterAllowed(next.allowedLayouts);if(next.controls)Object.assign(options.controls ||= {},next.controls);applyControls();choices();if(!allowed.includes(layout))setLayout(allowed[0]);return this.configuration;},get configuration(){return{layout,minimized:document.body.classList.contains('minimized'),placement:layout==='coverflow'||layout==='slimline'&&window.playerMaximize.active?'bottom':layout==='slimline'?'floating':window.playerMaximize.active?(window.playerMaximize.edge==='right'?'right':'left'):placement,allowedLayouts:[...allowed],controls:{playlist:options.controls?.playlist!==false,settings:options.controls?.settings!==false,visualizations:options.controls?.visualizations!==false}};},get bottomOnly(){return layout==='coverflow';}};
   document.addEventListener('playerminimizechange',event=>{if(!event.detail.minimized&&startupRestorePin){const pin=startupRestorePin;startupRestorePin=null;setPlacement(pin);}if(!event.detail.minimized)revealRestored();});
   const configured=options.layout==='standard'?'classic':options.layout;const initial=location.hash.includes('slimline')?'slimline':location.hash.includes('coverflow')||location.hash==='#flow'?'coverflow':location.hash.includes('classic')||location.hash.includes('standard')?'classic':configured||'classic';window.grandPlayerUI.ready=setLayout(allowed.includes(initial)?initial:allowed[0]).then(()=>{const pinned=layout==='classic'&&['left','right'].includes(options.placement)||layout==='slimline'&&options.placement==='bottom';if(options.minimized===true&&layout!=='coverflow'){startupRestorePin=pinned?options.placement:null;document.getElementById('mini').click();}else if(pinned)setPlacement(options.placement);else if(options.previewOnly&&layout!=='coverflow'&&!options.minimized){const box=classic.getBoundingClientRect();workspace.style.left=Math.max(0,(innerWidth-box.width)/2)+'px';workspace.style.top=Math.max(0,(innerHeight-box.height)/2)+'px';workspace.classList.add('floating');}});window.addEventListener('pagehide',event=>{if(!event.persisted)for(const url of covers.values())URL.revokeObjectURL(url);});
 }

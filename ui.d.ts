@@ -22,6 +22,10 @@ export interface MountedPlayer {
  audio: Player['audio']; player: Player; root: ShadowRoot;
  setLayout(layout: string): Promise<boolean>; setPlacement(placement: string): boolean;
  configure(options: Partial<InterfaceOptions>): object;
+ /** Opens a minimized or auto-hidden player where the visitor can see it. False after destroy(). */
+ restore(): boolean;
+ /** Restores the player if needed, then opens and focuses its lyrics. False after destroy(). */
+ openLyrics(): boolean;
  openVisualizations(): void; destroy(): void;
  readonly configuration: object;
  readonly contentTarget: HTMLElement | null;

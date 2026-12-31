@@ -35,7 +35,7 @@ function createDockablePanel({id,title,content,anchor,anchors=()=>[anchor()],but
     if(inline&&slot&&panel.previousElementSibling!==slot)slot.after(panel);else if(!inline&&panel.parentElement!==home.parentElement)home.after(panel);
     panel.classList.toggle('playlist-inline',inline);panel.inert=full&&document.body.classList.contains('controls-idle');
     if(panel.hidden||drag)return;
-    const owner=target(),box=owner?.getBoundingClientRect();if(!box?.width)return;
+    const owner=target(),box=owner?.getBoundingClientRect();if(!box?.width&&dock!=='free')return;
     if(dock!=='free')panel.style.width=box.width+'px';
     let effective=dock;if(effective==='right'&&box.right+box.width>innerWidth)effective='bottom';if(effective==='left'&&box.left-box.width<0)effective='bottom';
     panel.dataset.dock=effective;unjoin();if(effective!=='free'){joined=owner;joined.classList.add('playlist-attached');}

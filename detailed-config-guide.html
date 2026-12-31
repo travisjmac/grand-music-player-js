@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Guide + API — Grand Music Player JS</title><link rel="stylesheet" href="site-content.css"><link rel="stylesheet" href="grand-navigation.css"><link rel="stylesheet" href="guide-reference.css"></head>
 <body class="music-doc-page"><main class="music-doc">
 <header class="reference-header">
-<p class="eyebrow">Grand Music Player JS · v0.2.4</p>
+<p class="eyebrow">Grand Music Player JS · v0.2.5</p>
 <h1>Configuration &amp; API Guide</h1>
 <p>Choose a player layout, try a visualization and copy the setup into your page.</p>
 </header>
@@ -38,8 +38,8 @@
 </section>
 <nav class="guide-contents" aria-label="Settings sections"><a href="#styled-embed">Embed</a><a href="#page-settings">Layout</a><a href="#queue-controls">Playlist</a><a href="#visualization-options">Visualizations</a><a href="#embed-visuals">Embed options</a><a href="#milkdrop">MilkDrop</a><a href="#render-styles">Render styles</a><a href="#shortcuts">Shortcuts</a></nav>
 <section id="styled-embed"><h2>Embed the complete styled player</h2><p>This is the interface shown on the home page: Standard, Slimline and Cover Flow, including their CSS, playlist, lyrics, dialogs and visualization controls. The loader mounts an isolated component so its styles and IDs do not overwrite your website. It loads the stylesheet and engine dependencies automatically.</p><pre><code>&lt;div id="music"&gt;&lt;/div&gt;
-&lt;link rel="preload" as="style" href="https://cdn.jsdelivr.net/gh/travisjmac/grand-music-player-js@v0.2.4/dist/GrandMusicPlayerUI.css"&gt;
-&lt;script src="https://cdn.jsdelivr.net/gh/travisjmac/grand-music-player-js@v0.2.4/dist/GrandMusicPlayerUI.min.js"&gt;&lt;/script&gt;
+&lt;link rel="preload" as="style" href="https://cdn.jsdelivr.net/gh/travisjmac/grand-music-player-js@v0.2.5/dist/GrandMusicPlayerUI.css"&gt;
+&lt;script src="https://cdn.jsdelivr.net/gh/travisjmac/grand-music-player-js@v0.2.5/dist/GrandMusicPlayerUI.min.js"&gt;&lt;/script&gt;
 &lt;script&gt;
 GrandMusicPlayerUI.mount({
   target: '#music',
@@ -53,7 +53,7 @@ GrandMusicPlayerUI.mount({
 }).then(player =&gt; {
   // player.audio, setLayout(), setPlacement(), openVisualizations(), destroy()
 }).catch(console.error);
-&lt;/script&gt;</code></pre><p>Use your own hosted song and cover URLs, or omit playlist and let visitors open local files. Hosted files must allow your site's requests (CORS). Local uploaded files cannot be transferred through a copied snippet.</p><p>Additional settings: theme, textSize, highlight, lyricPlacement, volume (0–1), muted, loop, playlist and visualizations. For a readable content panel in background mode, set <code>contentTarget: '#your-content'</code> and <code>contentBackdropOpacity: 0.8</code>. This colours only that content container, keeping side margins clear. The main demo uses a centered panel with that opacity. Use <code>contentTarget: 'auto'</code> to discover a visible centered main/article/content wrapper. Auto excludes navigation, sidebars, dialogs, fixed controls and desktop full-width shells. It leaves ambiguous layouts unchanged. An explicit selector always overrides detection. The detector updates after content changes and resizing, restores original backgrounds when effects stop, and preserves layout, text opacity and text colours. The panel is light for dark text and dark for light or mixed text. Read <code>player.contentPanelTone</code> for the chosen tone. Read <code>player.contentTarget</code> and <code>player.contentDetectionReason</code>, or call <code>player.refreshContentTarget()</code> to inspect or refresh the result.</p><p><code>GrandMusicPlayerUI.mount(options)</code> returns a promise resolving to the mounted player. Its audio property is the native media element; setLayout()/setPlacement() switch the existing interface, openVisualizations() opens its shared settings, and destroy() releases the component and listeners.</p></section><section id="page-settings"><h2>Layout and startup settings</h2><p>Use the complete interface loader above, or self-host the site adapters. For the source page, set <code>window.grandMusicPlayerOptions</code> before the page scripts. These settings belong to that interface.</p>
+&lt;/script&gt;</code></pre><p>Use your own hosted song and cover URLs, or omit playlist and let visitors open local files. Hosted files must allow your site's requests (CORS). Local uploaded files cannot be transferred through a copied snippet.</p><p>Additional settings: theme, textSize, highlight, lyricPlacement, volume (0–1), muted, loop, playlist and visualizations. For a readable content panel in background mode, set <code>contentTarget: '#your-content'</code> and <code>contentBackdropOpacity: 0.8</code>. This colours only that content container, keeping side margins clear. The main demo uses a centered panel with that opacity. Use <code>contentTarget: 'auto'</code> to discover a visible centered main/article/content wrapper. Auto excludes navigation, sidebars, dialogs, fixed controls and desktop full-width shells. It leaves ambiguous layouts unchanged. An explicit selector always overrides detection. The detector updates after content changes and resizing, restores original backgrounds when effects stop, and preserves layout, text opacity and text colours. The panel is light for dark text and dark for light or mixed text. Read <code>player.contentPanelTone</code> for the chosen tone. Read <code>player.contentTarget</code> and <code>player.contentDetectionReason</code>, or call <code>player.refreshContentTarget()</code> to inspect or refresh the result. Use <code>'auto'</code> on sites with dark text, which is hard to read directly over visuals.</p><p>Page background visuals can be hidden when both <code>&lt;html&gt;</code> and <code>&lt;body&gt;</code> have a background, or behind a full-page wrapper with a solid background. Keep one page background, or add <code>isolation: isolate</code> to <code>&lt;body&gt;</code>.</p><p>In <code>playlist</code>, a song’s <code>name</code> or <code>title</code> replaces the title stored in the file. <code>lyrics</code> takes the text itself, timed or plain, not a file address. Use <code>lyrics: ''</code> for none. With visualizations enabled and nothing chosen, two random morphing layers and lyric fireworks appear. Read <code>player.unavailable</code> for optional parts that did not load.</p><p><code>GrandMusicPlayerUI.mount(options)</code> returns a promise resolving to the mounted player. Its audio property is the native media element; setLayout()/setPlacement() switch the existing interface, restore() and openLyrics() open the player or its lyrics from your own button, openVisualizations() opens its shared settings, and destroy() releases the component and listeners.</p></section><section id="page-settings"><h2>Layout and startup settings</h2><p>Use the complete interface loader above, or self-host the site adapters. For the source page, set <code>window.grandMusicPlayerOptions</code> before the page scripts. These settings belong to that interface.</p>
 <pre><code>&lt;script&gt;
 window.grandMusicPlayerOptions = {
   layout: 'standard',
@@ -137,6 +137,8 @@ app.openVisualizations();</code></pre>
 <table><thead><tr><th>Member</th><th>Use</th></tr></thead><tbody>
 <tr><td><code>app.setLayout(name)</code></td><td>Switch layouts. Await the returned promise before changing placement.</td></tr>
 <tr><td><code>app.setPlacement(edge)</code></td><td>Returns a boolean. Use left or right for Standard, bottom for Slimline.</td></tr>
+<tr><td><code>app.restore()</code></td><td>Open a minimized or auto-hidden player inside the visible window. Playback does not start. Returns false after <code>destroy()</code>.</td></tr>
+<tr><td><code>app.openLyrics()</code></td><td>Restore the player if needed, then open its lyrics in any layout. Closing them returns focus to your button. Returns false after <code>destroy()</code>.</td></tr>
 <tr><td><code>app.configure(options)</code></td><td>Update layout preferences and control visibility. Read <code>app.configuration</code> for the current layout settings.</td></tr>
 <tr><td><code>app.openVisualizations()</code></td><td>Open the shared Backgrounds, MilkDrop and Fireworks window.</td></tr>
 <tr><td><code>app.audio</code> / <code>app.player</code></td><td>Access the media element or the <a href="#quick-start">playback API</a>.</td></tr>
@@ -146,7 +148,7 @@ app.openVisualizations();</code></pre>
 </tbody></table></section>
 <section id="quick-start"><h2>Playback library</h2><p>The standalone bundle supplies file playback, native audio controls and audio analysis. The three themed layouts, playlist windows, lyrics and visualizations are the site's optional adapters; they are not embedded in the small library bundle.</p>
 <pre><code>&lt;div id="core-music"&gt;&lt;/div&gt;
-&lt;script src="https://cdn.jsdelivr.net/gh/travisjmac/grand-music-player-js@v0.2.4/dist/GrandMusicPlayer.min.js"&gt;&lt;/script&gt;
+&lt;script src="https://cdn.jsdelivr.net/gh/travisjmac/grand-music-player-js@v0.2.5/dist/GrandMusicPlayer.min.js"&gt;&lt;/script&gt;
 &lt;script&gt;
   const player = GrandMusicPlayer({
     target: document.querySelector('#core-music'),

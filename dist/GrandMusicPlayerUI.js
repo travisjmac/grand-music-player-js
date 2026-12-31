@@ -38,7 +38,7 @@
   <button type="button" popovertarget="grand-about">About</button>\r
 </nav></div>\r
   <section id="grand-about" popover aria-labelledby="about-title">\r
-    <h2 id="about-title">Grand Music Player JS \xB7 v0.2.4</h2>\r
+    <h2 id="about-title">Grand Music Player JS \xB7 v0.2.5</h2>\r
     <h3>Three projects by <a href="https://travisjmac.com/">Travis MacDonald</a></h3>\r
     <a href="https://github.com/travisjmac/grand-music-player-js">Grand Music Player JS</a>\r
     <a href="https://github.com/travisjmac/grand-backgrounds-js">Grand Backgrounds JS</a>\r
@@ -1130,7 +1130,7 @@
         panel2.inert = full && document2.body.classList.contains("controls-idle");
         if (panel2.hidden || drag) return;
         const owner = target(), box = owner?.getBoundingClientRect();
-        if (!box?.width) return;
+        if (!box?.width && dock !== "free") return;
         if (dock !== "free") panel2.style.width = box.width + "px";
         let effective = dock;
         if (effective === "right" && box.right + box.width > innerWidth) effective = "bottom";
@@ -6534,6 +6534,25 @@
         const floating = workspace.classList.contains("floating");
         workspace.classList.add("floating");
         window2.placePlayer(floating ? { x: box.left, y: box.top } : { x: (innerWidth - workspace.offsetWidth) / 2, y: (innerHeight - workspace.offsetHeight) / 2 });
+      }, restorePlayer2 = function() {
+        if (layout !== "coverflow" && classic.classList.contains("mini")) document2.getElementById("mini").click();
+        else revealRestored2();
+        window2.playerMaximize.reveal();
+        return true;
+      }, openLyrics2 = function() {
+        restorePlayer2();
+        const panel2 = window2.grandPlayerPanels.lyricsPanel;
+        if (!panel2.visible) {
+          if (layout === "slimline") {
+            window2.grandSlimline.sync();
+            window2.grandSlimline.openPanel("lyricsPanel");
+          } else if (layout === "coverflow") flowPopup2("lyricsPanel");
+          else panel2.open();
+          const box = panel2.panel.getBoundingClientRect(), owner = classic.getBoundingClientRect();
+          if (!panel2.panel.classList.contains("playlist-inline") && box.top + Math.min(box.height, 110) > innerHeight) panel2.floatAt(owner.right + box.width <= innerWidth ? owner.right : owner.left, owner.top);
+        }
+        panel2.panel.querySelector("header").focus({ preventScroll: true });
+        return true;
       }, setPlacement2 = function(value) {
         if (layout === "classic" && ["left", "right"].includes(value)) {
           window2.playerMaximize.set(true, value === "left" ? "top-left" : "right");
@@ -6569,7 +6588,7 @@
         popover.style.left = Math.max(8, Math.min(innerWidth - popover.offsetWidth - 8, innerWidth / 2)) + "px";
         popover.style.top = Math.max(8, innerHeight - popover.offsetHeight - 220) + "px";
       };
-      var filterAllowed = filterAllowed2, imageFor = imageFor2, syncCatalog = syncCatalog2, syncPlayback = syncPlayback2, ensureCoverflow = ensureCoverflow2, choices = choices2, applyControls = applyControls2, revealRestored = revealRestored2, setPlacement = setPlacement2, flowPopup = flowPopup2, flowAppearance = flowAppearance2;
+      var filterAllowed = filterAllowed2, imageFor = imageFor2, syncCatalog = syncCatalog2, syncPlayback = syncPlayback2, ensureCoverflow = ensureCoverflow2, choices = choices2, applyControls = applyControls2, revealRestored = revealRestored2, restorePlayer = restorePlayer2, openLyrics = openLyrics2, setPlacement = setPlacement2, flowPopup = flowPopup2, flowAppearance = flowAppearance2;
       const names = { classic: "Standard", coverflow: "Cover Flow", slimline: "Slimline" }, options = window2.grandMusicPlayerOptions || {}, classic = document2.getElementById("player"), workspace = document2.getElementById("workspace"), view = document2.getElementById("effectsWindow");
       const home = document2.createComment("visualization window home");
       view.before(home);
@@ -6734,7 +6753,7 @@
       const bannerVisuals = document2.getElementById("banner-visualizer-settings");
       if (bannerVisuals) bannerVisuals.onclick = () => window2.visualizationPanel.open("backgrounds");
       window2.grandSlimline = setupSlimline({ openLayout: () => menuButton.click() });
-      window2.grandPlayerUI = { setLayout, setPlacement: setPlacement2, configure(next = {}) {
+      window2.grandPlayerUI = { setLayout, setPlacement: setPlacement2, restore: restorePlayer2, openLyrics: openLyrics2, configure(next = {}) {
         if (next.allowedLayouts) allowed = filterAllowed2(next.allowedLayouts);
         if (next.controls) Object.assign(options.controls ||= {}, next.controls);
         applyControls2();
@@ -7222,7 +7241,7 @@
     target.append(host);
     instances.set(target, host);
     const missing = [];
-    let env, app, contentBackdrop, pageMenu;
+    let destroyed = false, env, app, contentBackdrop, pageMenu;
     try {
       await Promise.all([styled, extra(new URL("../vendor/GrandBackgrounds.js", bundleURL).href, "GrandBackgrounds", missing), extra(new URL("../vendor/jsmediatags.min.js", bundleURL).href, "jsmediatags", missing), extra("https://cdn.jsdelivr.net/gh/travisjmac/grand-fireworks-js@v1.11.1/dist/GrandFireworks.min.js", "GrandFireworks", missing)]);
       if (settings.visualizations?.enabled) {
@@ -7259,7 +7278,7 @@
         host.style.minHeight = "640px";
         root.classList.add("embed-inline");
       }
-      return { audio: app.player.audio, root: shadow, player: app.player, setLayout: app.ui.setLayout, setPlacement: app.ui.setPlacement, configure: app.ui.configure, openVisualizations: () => app.window.visualizationPanel.open(), get configuration() {
+      return { audio: app.player.audio, root: shadow, player: app.player, setLayout: app.ui.setLayout, setPlacement: app.ui.setPlacement, configure: app.ui.configure, restore: () => !destroyed && app.ui.restore(), openLyrics: () => !destroyed && app.ui.openLyrics(), openVisualizations: () => app.window.visualizationPanel.open(), get configuration() {
         return app.ui.configuration;
       }, get contentTarget() {
         return contentBackdrop.target;
@@ -7270,6 +7289,7 @@
       }, get unavailable() {
         return [...missing];
       }, refreshContentTarget: () => contentBackdrop.refresh(), destroy() {
+        destroyed = true;
         document.removeEventListener("contextmenu", pageMenu);
         contentBackdrop.destroy();
         app.window.grandDisplayActions?.stop();
@@ -7290,5 +7310,5 @@
       throw error;
     }
   }
-  window.GrandMusicPlayerUI = { mount, version: "0.2.4" };
+  window.GrandMusicPlayerUI = { mount, version: "0.2.5" };
 })();

@@ -8,7 +8,7 @@ var playerTemplate = `\r
   <button type="button" popovertarget="grand-about">About</button>\r
 </nav></div>\r
   <section id="grand-about" popover aria-labelledby="about-title">\r
-    <h2 id="about-title">Grand Music Player JS \xB7 v0.2.4</h2>\r
+    <h2 id="about-title">Grand Music Player JS \xB7 v0.2.5</h2>\r
     <h3>Three projects by <a href="https://travisjmac.com/">Travis MacDonald</a></h3>\r
     <a href="https://github.com/travisjmac/grand-music-player-js">Grand Music Player JS</a>\r
     <a href="https://github.com/travisjmac/grand-backgrounds-js">Grand Backgrounds JS</a>\r
@@ -1100,7 +1100,7 @@ function runPlayer(env) {
       panel2.inert = full && document2.body.classList.contains("controls-idle");
       if (panel2.hidden || drag) return;
       const owner = target(), box = owner?.getBoundingClientRect();
-      if (!box?.width) return;
+      if (!box?.width && dock !== "free") return;
       if (dock !== "free") panel2.style.width = box.width + "px";
       let effective = dock;
       if (effective === "right" && box.right + box.width > innerWidth) effective = "bottom";
@@ -6501,6 +6501,25 @@ function runPlayer(env) {
       const floating = workspace.classList.contains("floating");
       workspace.classList.add("floating");
       window2.placePlayer(floating ? { x: box.left, y: box.top } : { x: (innerWidth - workspace.offsetWidth) / 2, y: (innerHeight - workspace.offsetHeight) / 2 });
+    }, restorePlayer = function() {
+      if (layout !== "coverflow" && classic.classList.contains("mini")) document2.getElementById("mini").click();
+      else revealRestored();
+      window2.playerMaximize.reveal();
+      return true;
+    }, openLyrics = function() {
+      restorePlayer();
+      const panel2 = window2.grandPlayerPanels.lyricsPanel;
+      if (!panel2.visible) {
+        if (layout === "slimline") {
+          window2.grandSlimline.sync();
+          window2.grandSlimline.openPanel("lyricsPanel");
+        } else if (layout === "coverflow") flowPopup("lyricsPanel");
+        else panel2.open();
+        const box = panel2.panel.getBoundingClientRect(), owner = classic.getBoundingClientRect();
+        if (!panel2.panel.classList.contains("playlist-inline") && box.top + Math.min(box.height, 110) > innerHeight) panel2.floatAt(owner.right + box.width <= innerWidth ? owner.right : owner.left, owner.top);
+      }
+      panel2.panel.querySelector("header").focus({ preventScroll: true });
+      return true;
     }, setPlacement = function(value) {
       if (layout === "classic" && ["left", "right"].includes(value)) {
         window2.playerMaximize.set(true, value === "left" ? "top-left" : "right");
@@ -6700,7 +6719,7 @@ function runPlayer(env) {
     const bannerVisuals = document2.getElementById("banner-visualizer-settings");
     if (bannerVisuals) bannerVisuals.onclick = () => window2.visualizationPanel.open("backgrounds");
     window2.grandSlimline = setupSlimline({ openLayout: () => menuButton.click() });
-    window2.grandPlayerUI = { setLayout, setPlacement, configure(next = {}) {
+    window2.grandPlayerUI = { setLayout, setPlacement, restore: restorePlayer, openLyrics, configure(next = {}) {
       if (next.allowedLayouts) allowed = filterAllowed(next.allowedLayouts);
       if (next.controls) Object.assign(options.controls ||= {}, next.controls);
       applyControls();
@@ -7188,7 +7207,7 @@ async function mount(options = {}) {
   target.append(host);
   instances.set(target, host);
   const missing = [];
-  let env, app, contentBackdrop, pageMenu;
+  let destroyed = false, env, app, contentBackdrop, pageMenu;
   try {
     await Promise.all([styled, extra(new URL("../vendor/GrandBackgrounds.js", bundleURL).href, "GrandBackgrounds", missing), extra(new URL("../vendor/jsmediatags.min.js", bundleURL).href, "jsmediatags", missing), extra("https://cdn.jsdelivr.net/gh/travisjmac/grand-fireworks-js@v1.11.1/dist/GrandFireworks.min.js", "GrandFireworks", missing)]);
     if (settings.visualizations?.enabled) {
@@ -7225,7 +7244,7 @@ async function mount(options = {}) {
       host.style.minHeight = "640px";
       root.classList.add("embed-inline");
     }
-    return { audio: app.player.audio, root: shadow, player: app.player, setLayout: app.ui.setLayout, setPlacement: app.ui.setPlacement, configure: app.ui.configure, openVisualizations: () => app.window.visualizationPanel.open(), get configuration() {
+    return { audio: app.player.audio, root: shadow, player: app.player, setLayout: app.ui.setLayout, setPlacement: app.ui.setPlacement, configure: app.ui.configure, restore: () => !destroyed && app.ui.restore(), openLyrics: () => !destroyed && app.ui.openLyrics(), openVisualizations: () => app.window.visualizationPanel.open(), get configuration() {
       return app.ui.configuration;
     }, get contentTarget() {
       return contentBackdrop.target;
@@ -7236,6 +7255,7 @@ async function mount(options = {}) {
     }, get unavailable() {
       return [...missing];
     }, refreshContentTarget: () => contentBackdrop.refresh(), destroy() {
+      destroyed = true;
       document.removeEventListener("contextmenu", pageMenu);
       contentBackdrop.destroy();
       app.window.grandDisplayActions?.stop();
@@ -7256,7 +7276,7 @@ async function mount(options = {}) {
     throw error;
   }
 }
-var GrandMusicPlayerUI_module_default = { mount, version: "0.2.4" };
+var GrandMusicPlayerUI_module_default = { mount, version: "0.2.5" };
 export {
   GrandMusicPlayerUI_module_default as default,
   mount

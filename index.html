@@ -9,9 +9,9 @@ const requestedPreview=new URLSearchParams(location.search).get('preview');
 window.grandMusicPlayerOptions={layout:'standard',placement:'floating',minimized:true,askToPlayOnLoad:true,startMusicMessage:'This page is best viewed with the music designed for it. Would you like to hear the song?',ignoreUserConfig:true,autoHide:true,...(['standard','slimline','coverflow'].includes(requestedPreview)?{layout:requestedPreview,minimized:false,askToPlayOnLoad:false,autoHide:false,previewOnly:true}:{}),...window.grandMusicPlayerOptions};
 if(window.grandMusicPlayerOptions.previewOnly)document.documentElement.dataset.playerPreview='true';
 </script><script src="js/player-settings.js?v=site-review-1"></script>
-<link rel="stylesheet" href="site-content.css?v=0.2.4"><link rel="stylesheet" href="grand-navigation.css?v=site-review-1">
+<link rel="stylesheet" href="site-content.css?v=0.2.5"><link rel="stylesheet" href="grand-navigation.css?v=site-review-1">
 
-  <link rel="stylesheet" href="player.css?v=0.2.4">
+  <link rel="stylesheet" href="player.css?v=0.2.5">
 <link rel="stylesheet" href="slimline.css?v=player-review-20261231-1"><link rel="stylesheet" href="visualization-placement.css?v=player-review-20261231-1"><link rel="stylesheet" href="player-themes.css?v=player-review-20261231-1"><link rel="stylesheet" href="grand-projects.css?v=player-review-20261231-1"></head>
 <body>
   <div class="grand-brand"><img src="assets/GrandMusicPlayerJsLogo.png" width="1920" height="819" alt="Grand Music Player JS"><nav class="grand-projects" aria-label="Grand projects">
@@ -21,7 +21,7 @@ if(window.grandMusicPlayerOptions.previewOnly)document.documentElement.dataset.p
   <button type="button" popovertarget="grand-about">About</button>
 </nav></div>
   <section id="grand-about" popover aria-labelledby="about-title">
-    <h2 id="about-title">Grand Music Player JS · v0.2.4</h2>
+    <h2 id="about-title">Grand Music Player JS · v0.2.5</h2>
     <h3>Three projects by <a href="https://travisjmac.com/">Travis MacDonald</a></h3>
     <a href="https://github.com/travisjmac/grand-music-player-js">Grand Music Player JS</a>
     <a href="https://github.com/travisjmac/grand-backgrounds-js">Grand Backgrounds JS</a>
@@ -298,26 +298,26 @@ if(window.grandMusicPlayerOptions.previewOnly)document.documentElement.dataset.p
     <div class="code"><button class="copy" data-copy="current-config-code">Copy</button><pre><code id="current-config-code"></code></pre></div>
     <p id="config-status" role="status"></p>
   </section>
-  <script>window.grandMusicPlayerOptions ||= {askToPlayOnLoad:false};</script><script src="dist/GrandMusicPlayer.js?v=0.2.4"></script>
+  <script>window.grandMusicPlayerOptions ||= {askToPlayOnLoad:false};</script><script src="dist/GrandMusicPlayer.js?v=0.2.5"></script>
   <script src="vendor/GrandBackgrounds.js?v=1.2.1"></script>
   <script src="https://cdn.jsdelivr.net/gh/travisjmac/grand-fireworks-js@v1.11.1/dist/GrandFireworks.min.js" integrity="sha384-Bpavq5fEnbqmnGGzj55Ka2x+aE1FVfJfZPUhUmXpF/1/dUnXi5uPjhwy5nuORsOx" crossorigin="anonymous"></script>
   <script src="vendor/jsmediatags.min.js"></script>
-  <script src="js/playlist-panel.js?v=player-review-20261231-1"></script>
+  <script src="js/playlist-panel.js?v=0.2.5"></script>
   <script src="js/player-maximize.js?v=player-review-20261231-1"></script>
-  <script src="js/playlist.js0.2.4"></script>
+  <script src="js/playlist.js?v=0.2.5"></script>
   <script src="js/song-analysis.js?v=player-review-20261231-1"></script>
   <script src="js/lyrics.js"></script>
   <script src="js/lyric-repair.js?v=player-review-20261231-1"></script>
   <script src="js/lyric-cache.js?v=player-review-20261231-1"></script>
   <script src="js/transcription.js"></script>
-  <script src="js/tracks.js0.2.4"></script>
-  <script src="js/position.js0.2.4"></script>
-  <script src="js/visualization-panel.js?v=0.2.4"></script>
+  <script src="js/tracks.js?v=0.2.5"></script>
+  <script src="js/position.js?v=0.2.5"></script>
+  <script src="js/visualization-panel.js?v=0.2.5"></script>
   <script src="js/visualization-menu.js?v=player-review-20261231-1"></script>
-  <script src="js/background-resolution.js?v=player-review-20261231-1"></script><script src="js/milkdrop.js?v=0.2.4"></script><script src="js/effects.js?v=0.2.4"></script>
-  <script src="js/display-manager.js?v=0.2.4"></script>
-  <script src="js/home.js0.2.4"></script>
-  <script src="js/visualization-placement.js?v=0.2.4"></script><script src="js/player-panels.js?v=0.2.4"></script><script src="js/slimline.js?v=player-review-20261231-1"></script><script src="js/player-layouts.js0.2.4"></script>
-  <script src="js/content-backdrop.js?v=0.2.4"></script><script src="js/embed-config.js0.2.4"></script><script src="js/config.js?v=0.2.4"></script>
+  <script src="js/background-resolution.js?v=player-review-20261231-1"></script><script src="js/milkdrop.js?v=0.2.5"></script><script src="js/effects.js?v=0.2.5"></script>
+  <script src="js/display-manager.js?v=0.2.5"></script>
+  <script src="js/home.js?v=0.2.5"></script>
+  <script src="js/visualization-placement.js?v=0.2.5"></script><script src="js/player-panels.js?v=0.2.5"></script><script src="js/slimline.js?v=player-review-20261231-1"></script><script src="js/player-layouts.js?v=0.2.5"></script>
+  <script src="js/content-backdrop.js?v=0.2.5"></script><script src="js/embed-config.js?v=0.2.5"></script><script src="js/config.js?v=0.2.5"></script>
 <script src="js/layout-preview-images.js?v=site-review-1"></script><script src="grand-navigation.js?v=site-review-1" data-grand-project="music" data-grand-page="home"></script></body>
 </html>
