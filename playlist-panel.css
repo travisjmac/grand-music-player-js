@@ -9,4 +9,3 @@ body.showtime.controls-idle .player-dock-panel{opacity:0;pointer-events:none;tra
 
 /* A bottom attachment shares a straight seam with its owning window. */
 .playlist-attached,.playlist-attached>.deck,.player-dock-panel.playlist-attached>.playlist-content{border-bottom-left-radius:0!important;border-bottom-right-radius:0!important}
-

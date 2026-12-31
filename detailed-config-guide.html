@@ -1,8 +1,24 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Guide + API — Grand Music Player JS</title><link rel="stylesheet" href="site-content.css"><link rel="stylesheet" href="grand-navigation.css"></head>
 <body class="music-doc-page"><main class="music-doc">
-<header><p class="eyebrow">Grand Music Player JS · Guide + API</p><h1>Your music. Your player.</h1><p>Use the small playback library on its own, or adapt this site's Standard, Slimline and Cover Flow interface. <a href="workbench.html">Test the page settings in the workbench.</a></p><nav class="guide-contents" aria-label="Guide sections"><a href="#quick-start">Core API</a><a href="#page-settings">Page settings</a><a href="#visualization-options">All options</a><a href="#render-styles">55 render styles</a><a href="#shortcuts">Shortcuts</a></nav></header>
-<section id="quick-start"><h2>Playback library</h2><p>The standalone bundle supplies file playback, native audio controls and audio analysis. The three themed layouts, playlist windows, lyrics and visualizations are the site's optional adapters; they are not embedded in the small library bundle.</p>
+<header><p class="eyebrow">Grand Music Player JS · Guide + API</p><h1>Your music. Your player.</h1><p>Use the small playback library on its own, or adapt this site's Standard, Slimline and Cover Flow interface. <a href="workbench.html">Test the page settings in the workbench.</a></p><nav class="guide-contents" aria-label="Guide sections"><a href="#styled-embed">Styled embed</a><a href="#quick-start">Core API</a><a href="#page-settings">Page settings</a><a href="#visualization-options">All options</a><a href="#render-styles">55 render styles</a><a href="#shortcuts">Shortcuts</a></nav></header>
+<section id="styled-embed"><h2>Embed the complete styled player</h2><p>This is the interface shown on the home page: Standard, Slimline and Cover Flow, including their CSS, playlist, lyrics, dialogs and visualization controls. The loader mounts an isolated component so its styles and IDs do not overwrite your website. It loads the stylesheet and engine dependencies automatically.</p><pre><code>&lt;div id="music"&gt;&lt;/div&gt;
+&lt;link rel="preload" as="style" href="https://cdn.jsdelivr.net/gh/travisjmac/grand-music-player-js@v0.2.1/dist/GrandMusicPlayerUI.css"&gt;
+&lt;script src="https://cdn.jsdelivr.net/gh/travisjmac/grand-music-player-js@v0.2.1/dist/GrandMusicPlayerUI.min.js"&gt;&lt;/script&gt;
+&lt;script&gt;
+GrandMusicPlayerUI.mount({
+  target: '#music',
+  layout: 'standard',
+  placement: 'floating',
+  theme: 'ocean',
+  minimized: false,
+  ignoreUserConfig: true,
+  askToPlayOnLoad: false,
+  playlist: [{url: '/music/song.mp3', coverUrl: '/images/cover.jpg'}]
+}).then(player =&gt; {
+  // player.audio, setLayout(), setPlacement(), openVisualizations(), destroy()
+}).catch(console.error);
+&lt;/script&gt;</code></pre><p>Use your own hosted song and cover URLs, or omit playlist and let visitors open local files. Hosted files must allow your site's requests (CORS). Local uploaded files cannot be transferred through a copied snippet.</p><p>Additional settings: theme, textSize, highlight, lyricPlacement, volume (0–1), muted, loop, playlist and visualizations. For a readable content panel in background mode, set <code>contentTarget: '#your-content'</code> and <code>contentBackdropOpacity: 0.8</code>. This colours only that content container, keeping side margins clear. The main demo uses a centered panel with that opacity.</p><p><code>GrandMusicPlayerUI.mount(options)</code> returns a promise resolving to the mounted player. Its audio property is the native media element; setLayout()/setPlacement() switch the existing interface, openVisualizations() opens its shared settings, and destroy() releases the component and listeners.</p></section><section id="quick-start"><h2>Playback library</h2><p>The standalone bundle supplies file playback, native audio controls and audio analysis. The three themed layouts, playlist windows, lyrics and visualizations are the site's optional adapters; they are not embedded in the small library bundle.</p>
 <pre><code>&lt;div id="music"&gt;&lt;/div&gt;
 &lt;script src="https://cdn.jsdelivr.net/gh/travisjmac/grand-music-player-js@main/dist/GrandMusicPlayer.min.js"&gt;&lt;/script&gt;
 &lt;script&gt;
@@ -21,7 +37,7 @@
 <tr><td><code>player.onBeat(callback)</code></td><td>Subscribes to estimated bass beats: {count, strength, time}. Returns an unsubscribe function. This is an energy detector, not a tempo or lyric transcription service.</td></tr>
 <tr><td><code>player.destroy()</code></td><td>Stops playback, removes listeners, closes analysis and releases the local object URL.</td></tr>
 </tbody></table></section>
-<section id="page-settings"><h2>Layout and startup settings</h2><p>To customize the full player, use this site's HTML, CSS, js/, assets/ and vendor/ adapters together. Set <code>window.grandMusicPlayerOptions</code> before the page scripts. These settings belong to that interface.</p>
+<section id="page-settings"><h2>Layout and startup settings</h2><p>Use the complete interface loader above, or self-host the site adapters. For the source page, set <code>window.grandMusicPlayerOptions</code> before the page scripts. These settings belong to that interface.</p>
 <pre><code>&lt;script&gt;
 window.grandMusicPlayerOptions = {
   layout: 'standard',

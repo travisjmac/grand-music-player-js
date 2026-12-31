@@ -1,4 +1,4 @@
-// Grand Music Player JS v0.2.0 — a local file player with one reusable audio element.
+// Grand Music Player JS v0.2.1 — a local file player with one reusable audio element.
 window.GrandMusicPlayer = function({ audio = new Audio(), target, askToPlayOnLoad = false, startMusicMessage } = {}) {
   audio.controls = true;
   let url = null;
@@ -179,4 +179,4 @@ window.GrandMusicPlayer.promptOnLoad=function(audio,{enabled=false,message='This
   return {get pending(){return pending;},destroy(){pending=false;finished=true;dialog?.remove();lifecycle.abort();}};
 };
 
-window.GrandMusicPlayer.version = '0.2.0';
+window.GrandMusicPlayer.version = '0.2.1';

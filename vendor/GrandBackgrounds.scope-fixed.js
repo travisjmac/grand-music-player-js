@@ -1333,21 +1333,21 @@ void finishPieces(vec4 drawn, vec3 scene) {
       layeredNoise(samplePoint * 1.65 + 3.5 * firstWarp * distortion + vec2(animationTime * 0.15, -animationTime * 0.28))
   );
   float liquid = layeredNoise(samplePoint*1.7+4.6*secondWarp*distortion);
-  
+
   float folds = 0.5+0.5*sin(8.0*(samplePoint.x*0.48+samplePoint.y*0.22)+liquid*8.5*distortion+secondWarp.x*5.0*distortion-animationTime*1.15);
   folds = pow(folds,2.2);
   float ribbon = 0.5+0.5*sin(5.5*length(samplePoint+vec2(secondWarp.x-0.5,secondWarp.y-0.5)*0.65)-animationTime*1.2+liquid*5.0);
-  
+
   vec3 surfaceColor = originalPalette(liquid*0.85+secondWarp.x*0.32+animationTime*0.025);
   surfaceColor = mix(vec3(0.018,0.006,0.045),surfaceColor,0.48+0.52*liquid);
   surfaceColor+=vec3(1.0,0.18,0.035)*folds*(0.48+0.55*bass);
   surfaceColor+=vec3(0.12,0.20,0.95)*pow(ribbon,4.0)*(0.26+0.6*treble);
-  
+
   // Soft pointer disturbance and travelling highlights.
   float pointerDistance = length(samplePoint-pointer*0.22);
   surfaceColor+=vec3(0.85,0.20,0.62)*exp(-pointerDistance*pointerDistance*5.5)*(0.16+0.16*sin(elapsedSeconds*1.2))*pointerInfluence;
   surfaceColor+=0.10*originalPalette(elapsedSeconds*0.035+textureCoordinate.x+liquid)*pow(max(0.0,1.0-abs(liquid-0.56)*5.0),3.0);
-  
+
   float vignette = 1.0-smoothstep(0.30,1.15,length(samplePoint));
   surfaceColor*=0.66+0.42*vignette;
   surfaceColor = pow(max(surfaceColor,0.0),vec3(0.88));

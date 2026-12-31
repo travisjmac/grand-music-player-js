@@ -313,7 +313,7 @@ function setupQueue(picker, openTrack, setArtwork) {
     select:start,get entries(){return items.slice();},get currentIndex(){return current;},
     loadDemo() {
       sharedPlaylist.close();
-      start(0, false);
+      if(items.length)start(0, false);else render();
     },
     saved(file, saved) {
       items.push({ file, saved, info: saved?.info });

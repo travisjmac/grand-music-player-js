@@ -1,6 +1,6 @@
 {
   "name": "grand-music-player-js",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Local-file music playback and shared audio analysis. Zero runtime dependencies.",
   "type": "module",
   "main": "./dist/GrandMusicPlayer.mjs",
@@ -15,7 +15,11 @@
       "default": "./dist/GrandMusicPlayer.mjs"
     },
     "./dist/*": "./dist/*",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./ui": {
+      "types": "./ui.d.ts",
+      "default": "./dist/GrandMusicPlayerUI.mjs"
+    }
   },
   "files": [
     "dist",
@@ -23,9 +27,15 @@
     "VERSION",
     "README.md",
     "CHANGELOG.md",
-    "LICENSE"
+    "LICENSE",
+    "vendor",
+    "assets/grand-music-player-conductor.png",
+    "ui.d.ts"
   ],
-  "sideEffects": false,
+  "sideEffects": [
+    "./dist/GrandMusicPlayerUI.js",
+    "./dist/GrandMusicPlayerUI.min.js"
+  ],
   "license": "MIT",
   "author": {
     "name": "Travis MacDonald",

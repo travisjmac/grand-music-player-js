@@ -218,3 +218,9 @@ Close, Escape, H and ? close shortcut help. Display selection dialogs are indepe
 ## Version 0.2.0
 
 The [Guide + API](detailed-config-guide.html) lists playback methods, page startup/layout settings, visualization controls, all 55 background render styles and renderer backends. The [workbench](workbench.html) tests the full interface configuration. The main page starts minimized Standard with a configurable music invitation and `ignoreUserConfig:true`; copying page settings does not clear local music or lyric caches. The layout gallery uses actual screenshots; its tall visualization card opens the shared settings without enabling a show. Short lyrics center vertically in the fixed-height strip, and longer cues wrap.
+
+## Complete styled embed (0.2.1)
+
+Use `dist/GrandMusicPlayerUI.min.js` and `GrandMusicPlayerUI.mount({target: "#music", layout: "standard"})` for the full themed interface. It loads `GrandMusicPlayerUI.css`, the Backgrounds adapter, jsmediatags and pinned Fireworks automatically. The small `GrandMusicPlayer` core alone intentionally supplies native audio controls. Both website copy buttons and the workbench now produce a complete interface snippet. Styles and IDs live in a shadow root. The package includes supporting vendor assets and license notices. Hosted playlist URLs require CORS; local uploads are selected again. Optional `contentTarget` and `contentBackdropOpacity:0.8` apply a dark readability surface only to the host content container in background mode.
+
+The full interface module is also available through the npm `./ui` export: `import {mount} from "grand-music-player-js/ui"`. Host the matching CSS and vendor assets together, or serve the module from the versioned CDN so relative assets resolve automatically. Existing display-window features still require browser permissions; cross-origin receiver hosting is a separate integration constraint.

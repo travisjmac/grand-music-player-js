@@ -9,7 +9,7 @@ const requestedPreview=new URLSearchParams(location.search).get('preview');
 window.grandMusicPlayerOptions={layout:'standard',placement:'floating',minimized:true,askToPlayOnLoad:true,startMusicMessage:'This page is best viewed with the music designed for it. Would you like to hear the song?',ignoreUserConfig:true,autoHide:true,...(['standard','slimline','coverflow'].includes(requestedPreview)?{layout:requestedPreview,minimized:false,askToPlayOnLoad:false,autoHide:false,previewOnly:true}:{}),...window.grandMusicPlayerOptions};
 if(window.grandMusicPlayerOptions.previewOnly)document.documentElement.dataset.playerPreview='true';
 </script><script src="js/player-settings.js?v=site-review-1"></script>
-<link rel="stylesheet" href="site-content.css?v=guide-banner-2"><link rel="stylesheet" href="grand-navigation.css?v=site-review-1">
+<link rel="stylesheet" href="site-content.css?v=0.2.1"><link rel="stylesheet" href="grand-navigation.css?v=site-review-1">
 
   <link rel="stylesheet" href="player.css?v=player-review-20261231-1">
 <link rel="stylesheet" href="slimline.css?v=player-review-20261231-1"><link rel="stylesheet" href="visualization-placement.css?v=player-review-20261231-1"><link rel="stylesheet" href="player-themes.css?v=player-review-20261231-1"><link rel="stylesheet" href="grand-projects.css?v=player-review-20261231-1"></head>
@@ -266,7 +266,7 @@ if(window.grandMusicPlayerOptions.previewOnly)document.documentElement.dataset.p
   <section class="home-main" id="configuration" aria-label="Player configuration">
     <p class="source-links"><a href="https://github.com/travisjmac/grand-music-player-js">View source on GitHub</a> · <a href="#current-config-title">Your current configuration</a></p>
     <h2>Use it on your website</h2>
-    <p>Paste this before the closing <code>&lt;/body&gt;</code> tag to give visitors a local file picker and playback controls.</p>
+    <p>Paste this before the closing <code>&lt;/body&gt;</code> tag for the complete styled player, playlist, lyrics and visualization settings. CSS and supporting scripts load automatically.</p>
     <div class="code"><button class="copy" data-copy="quick-start-code">Copy</button><pre><code id="quick-start-code">&lt;div id="music"&gt;&lt;/div&gt;
 &lt;script src="https://cdn.jsdelivr.net/gh/travisjmac/grand-music-player-js@main/dist/GrandMusicPlayer.js"&gt;&lt;/script&gt;
 &lt;script&gt;
@@ -275,7 +275,7 @@ if(window.grandMusicPlayerOptions.previewOnly)document.documentElement.dataset.p
   });
 &lt;/script&gt;</code></pre></div>
     <h2 id="current-config-title">Your current configuration</h2>
-    <p>Adjust volume, mute or repeat in the player above. Copy this code to start with those settings after loading dist/GrandMusicPlayer.js.</p>
+    <p>Copy the complete player with your current layout, theme, audio and visualization settings. Hosted playlist URLs are included; local uploaded files must be selected again.</p>
     <div class="code"><button class="copy" data-copy="current-config-code">Copy</button><pre><code id="current-config-code"></code></pre></div>
     <p id="config-status" role="status"></p>
   </section>
@@ -299,6 +299,6 @@ if(window.grandMusicPlayerOptions.previewOnly)document.documentElement.dataset.p
   <script src="js/display-manager.js?v=player-review-20261231-1"></script>
   <script src="js/home.js?v=player-review-20261231-1"></script>
   <script src="js/visualization-placement.js?v=player-review-20261231-1"></script><script src="js/player-panels.js?v=player-review-20261231-1"></script><script src="js/slimline.js?v=player-review-20261231-1"></script><script src="js/player-layouts.js?v=guide-banner-2"></script>
-  <script src="js/config.js"></script>
+  <script src="js/content-backdrop.js?v=0.2.1"></script><script src="js/embed-config.js?v=0.2.1"></script><script src="js/config.js?v=0.2.1"></script>
 <script src="js/layout-preview-images.js?v=site-review-1"></script><script src="grand-navigation.js?v=site-review-1" data-grand-project="music" data-grand-page="home"></script></body>
 </html>

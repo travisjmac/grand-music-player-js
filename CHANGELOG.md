@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.1
+
+- Copy complete styled player embeds with CSS, markup, all three layouts and shared panels.
+- Keep styles and IDs isolated from the host website using a shadow root.
+- Copy live theme, playlist URLs, audio and visualization settings.
+- Add the 80% dark centered-content panel in background visualization mode.
+
 ## 0.2.0
 
 - Standard, original Cover Flow and Slimline share playback, playlists and visualization settings.

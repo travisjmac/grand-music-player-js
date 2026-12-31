@@ -5,3 +5,4 @@ const module=source.replace('window.GrandMusicPlayer =','const GrandMusicPlayer 
 await writeFile(new URL('../dist/GrandMusicPlayer.mjs',import.meta.url),module);
 await build({entryPoints:['dist/GrandMusicPlayer.js'],minify:true,outfile:'dist/GrandMusicPlayer.min.js'});
 await build({entryPoints:['dist/GrandMusicPlayer.mjs'],format:'esm',minify:true,outfile:'dist/GrandMusicPlayer.min.mjs'});
+await import('./build-ui.mjs');

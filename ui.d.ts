@@ -1,0 +1,26 @@
+import type {Player} from './index.js';
+export interface InterfaceOptions {
+ target?: string | HTMLElement;
+ layout?: 'standard' | 'classic' | 'slimline' | 'coverflow';
+ placement?: 'floating' | 'inline' | 'left' | 'right' | 'bottom';
+ minimized?: boolean; autoHide?: boolean; ignoreUserConfig?: boolean;
+ askToPlayOnLoad?: boolean; startMusicMessage?: string;
+ theme?: 'classic' | 'ocean' | 'ember' | 'violet' | 'day';
+ textSize?: number; highlight?: string; lyricPlacement?: string;
+ volume?: number; muted?: boolean; loop?: boolean;
+ allowedLayouts?: string[];
+ controls?: {playlist?: boolean; settings?: boolean; visualizations?: boolean};
+ contentTarget?: string; contentBackdropOpacity?: number;
+ playlist?: Array<{url: string; name?: string; coverUrl?: string; lyrics?: string}>;
+ visualizations?: {enabled?: boolean; placement?: 'background' | 'foreground'; background?: object; renderResolution?: string; preset?: string; controls?: Record<string,string|number>};
+}
+export interface MountedPlayer {
+ audio: Player['audio']; player: Player; root: ShadowRoot;
+ setLayout(layout: string): Promise<boolean>; setPlacement(placement: string): boolean;
+ configure(options: Partial<InterfaceOptions>): object;
+ openVisualizations(): void; destroy(): void;
+ readonly configuration: object;
+}
+export declare function mount(options?: InterfaceOptions): Promise<MountedPlayer>;
+declare const ui: {mount: typeof mount; version: string};
+export default ui;
