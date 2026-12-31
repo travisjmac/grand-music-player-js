@@ -28,7 +28,7 @@ header, summary, .transport, .volume, .info, footer, nav { display: flex; align-
 header, summary { gap: 9px; background: linear-gradient(#373c56,#24283c); box-shadow: inset 0 1px #fff2; }
 header { padding: 8px 10px 8px 14px; border-radius: 10px 10px 0 0; }
 h1 { font-size: 16px; margin: 0; letter-spacing: -.035em; font-weight: 750; }
-h1 b, summary svg:first-child, [aria-current], #repeat[aria-pressed=true] { color: var(--gold); }
+h1 b, summary svg:first-child, [aria-current], :is(#repeat,#shuffle)[aria-pressed=true] { color: var(--gold); }
 .ridges { flex: 1; height: 10px; margin: 0 5px; background: repeating-linear-gradient(#10142388 0 1px,#ffffff18 1px 2px,transparent 2px 4px); }
 .logo { display: flex; align-items: center; gap: 2px; height: 24px; }
 .logo i { height: 9px; width: 3px; background: var(--gold); border-radius: 2px; }
@@ -450,7 +450,7 @@ main:not(.wide) nav { display: none; }
 #player.mini > header, #player.mini .deck { display: contents; }
 #player.mini > header > :not(#mini), #player.mini > :is(details,.tabs),
 #player.mini .display, #player.mini #screen, #player.mini #lyricBar, #player.mini #volume,
-#player.mini #repeat, .mini + nav { display: none; }
+#player.mini :is(#repeat,#shuffle), .mini + nav { display: none; }
 #player.mini #mini { order: 2; background: #ffffff12; width: 32px; min-height: 32px; border-radius: 5px; }
 #player.mini .transport { order: 0; gap: 3px; flex: none; }
 #player.mini .transport button, #player.mini .transport #open { width: 32px; padding: 0; min-height: 32px; }
@@ -568,10 +568,10 @@ main:not(.wide) nav { display: none; }
 #words .current { padding: .35em 0; }
 #words .current span, .synced .current span { cursor: pointer; }
 #words .current span:focus-visible, .synced .current span:focus-visible { outline: 1px solid currentColor; }
-:is(#keyboardShortcuts,#lyricSettings,#displayPicker) { width:min(520px,94vw); max-height:85dvh; padding:22px; border:1px solid #667198; border-radius:14px; background:#111528; color:#f3f5ff; }
-:is(#keyboardShortcuts,#lyricSettings,#displayPicker)::backdrop { background:#020414b8; }
-:is(#keyboardShortcuts,#lyricSettings,#displayPicker) form { float:right; }
-:is(#keyboardShortcuts,#lyricSettings,#displayPicker) h2 { margin:0 0 18px; }
+:is(#keyboardShortcuts,#lyricSettings,#displayPicker,#grand-about) { width:min(520px,94vw); max-height:85dvh; padding:22px; border:1px solid #667198; border-radius:14px; background:#111528; color:#f3f5ff; }
+:is(#keyboardShortcuts,#lyricSettings,#displayPicker,#grand-about)::backdrop { background:#020414b8; }
+:is(#keyboardShortcuts,#lyricSettings,#displayPicker,#grand-about) form { float:right; }
+:is(#keyboardShortcuts,#lyricSettings,#displayPicker,#grand-about) h2 { margin:0 0 18px; }
 #displayChoices { display:grid; gap:8px; }
 #displayChoices button { text-align:left; min-height:48px; }
 #lyricSettings h2 { font-size:18px; padding-right:65px; }
@@ -580,6 +580,10 @@ main:not(.wide) nav { display: none; }
 #lyrics footer { margin-top:10px; flex-wrap:wrap; }
 #generateLyrics { margin-top:10px; }
 #generateStatus { color:#bfc8e2; font-size:12px; }
+#grand-about > a { display:block; padding:5px 0; }
+#grand-about a { color:var(--ui-accent,#9ddaff); }
+#grand-about h3 { margin:16px 0 6px; font-size:15px; }
+#grand-about button { margin-top:12px; }
 #keyboardShortcuts table { width:100%; border-collapse:collapse; font-size:13px; }
 #keyboardShortcuts :is(th,td) { text-align:left; padding:9px 8px; border-bottom:1px solid #ffffff18; }
 #keyboardShortcuts th { width:36%; font-weight:500; }

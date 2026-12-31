@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.3
+
+- Add on-demand MilkDrop presets, timed and beat-driven morphs, shared audio response, resolution controls and adaptive FPS protection.
+- Add six visualization shortcuts to the context menu and help, including cinematic fireworks and timed MilkDrop mixes.
+- Add Shuffle beside Repeat with listening history and include project credits in About.
+
+- Stop searching the host page for content on every class or style change. Nothing is searched while background mode is off, and at most four times a second while it is on.
+- Restore a host background written as a shorthand with a CSS variable, such as `background: var(--panel)`.
+- Use the unmodified official Grand Backgrounds JS 1.2.1 build instead of a patched 1.2.0 copy.
+
 ## 0.2.2
 
 - Add opt-in conservative content detection with ambiguity handling and safe background restoration.

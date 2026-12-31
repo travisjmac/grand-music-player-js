@@ -69,7 +69,7 @@ window.playerMaximize=setupPlayerMaximize({button:byId('expand'),anchor:()=>byId
 byId('open').onclick = () => queue.pick(false);
 byId('previousTrack').onclick=()=>queue.previous(!audio.paused);
 byId('nextTrack').onclick=()=>queue.next(!audio.paused);
-function refreshTrackButtons(){byId('previousTrack').disabled=queue.currentIndex<=0;byId('nextTrack').disabled=queue.currentIndex>=queue.entries.length-1;}
+function refreshTrackButtons(){byId('previousTrack').disabled=!queue.hasPrevious;byId('nextTrack').disabled=!queue.hasNext;}
 document.addEventListener('playerqueuechange',refreshTrackButtons);refreshTrackButtons();
 let selection = 0;
 async function openTrack(item, autoplay = true) {
@@ -248,6 +248,7 @@ const shortcutHelp=byId('keyboardShortcuts');
 byId('closeShortcuts').onclick=()=>shortcutHelp.close();
 const toggleShortcutHelp=()=>shortcutHelp.open?shortcutHelp.close():shortcutHelp.showModal();
 byId('shortcuts').onclick=toggleShortcutHelp;
+if(byId('openMilkSettings'))byId('openMilkSettings').onclick=()=>window.visualizationPanel.open('milkdrop');
 let lastLyricPlacement='bar';
 document.addEventListener('keydown', event => {
   if(event.defaultPrevented||event.ctrlKey||event.metaKey||event.altKey)return;
@@ -261,8 +262,13 @@ document.addEventListener('keydown', event => {
   if((key===' '||key==='enter')&&event.target.closest?.('button,a,[role="button"]'))return;
   // Shift+digits produces punctuation on many keyboards; use the physical digit
   // code too, while accepting unshifted/numpad digits as ordinary layer selection.
+  if(event.shiftKey&&(event.code==='Digit6'||key==='6'||key==='^')){
+    event.preventDefault();
+    if(!event.repeat)visuals.shortcutLook(6);
+    return;
+  }
   const layerKey=/^Digit[1-5]$/.test(event.code)?Number(event.code.slice(-1)):/^[1-5]$/.test(key)?Number(key):0;
-  if(layerKey){event.preventDefault();if(!event.repeat){if(event.shiftKey)visuals.randomLayers(layerKey);else visuals.selectLayer(layerKey);}return;}
+  if(layerKey){event.preventDefault();if(!event.repeat){if(event.shiftKey)visuals.shortcutLook(layerKey);else visuals.selectLayer(layerKey);}return;}
   const buttons={' ':'play',m:'mute',r:'repeat',f:'expand',enter:'expand',v:'effectsToggle'};
   if(buttons[key]){event.preventDefault();if(!event.repeat)byId(buttons[key]).click();return;}
   if(['[',']','/','\\','{','}'].includes(key)){

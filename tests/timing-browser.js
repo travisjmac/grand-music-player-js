@@ -46,7 +46,7 @@
       assert(doc.querySelector('#repairGap').value==='20','Gap preference lost after reload');
     });
   } finally {
-    await new Promise(resolve=>{frame.onload=resolve;frame.src='about:blank'});
+    await new Promise(resolve=>{frame.onload=resolve;frame.src='about:blank';frame.removeAttribute('srcdoc')});
     for(const [key,value]of saved){if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value)}
     document.querySelector('#status').textContent=`${passed} passed; ${failed} failed`;
   }

@@ -36,7 +36,7 @@
   function hudState(){const editing=settings.open&&backgroundTab.getAttribute('aria-selected')==='true'||menuEditing||Date.now()<shortcutUntil;document.body.classList.toggle('configuring-layers',editing);hud.inert=!editing;hud.setAttribute('aria-hidden',String(!editing));}
   new MutationObserver(hudState).observe(settings,{attributes:true,attributeFilter:['open']});new MutationObserver(hudState).observe(backgroundTab,{attributes:true,attributeFilter:['aria-selected']});
   document.addEventListener('visualizationmenuchange',event=>{menuEditing=!!event.detail.layers;hudState();});
-  document.addEventListener('keydown',event=>{if(!event.defaultPrevented||event.target.closest?.('input,textarea,select,[contenteditable=true]')||!wasOn)return;const layerKey=/^[1-5\[\]{}]$/.test(event.key)||event.shiftKey&&/^Digit[1-5]$/.test(event.code);if(layerKey){shortcutUntil=Date.now()+2500;clearTimeout(shortcutTimer);shortcutTimer=setTimeout(hudState,2600);hudState();}});hudState();
+  document.addEventListener('keydown',event=>{if(!event.defaultPrevented||event.target.closest?.('input,textarea,select,[contenteditable=true]')||!wasOn)return;const layerKey=/^[1-5\[\]{}]$/.test(event.key)||event.shiftKey&&/^Digit[1-6]$/.test(event.code);if(layerKey){shortcutUntil=Date.now()+2500;clearTimeout(shortcutTimer);shortcutTimer=setTimeout(hudState,2600);hudState();}});hudState();
   document.addEventListener('effectschange',update);document.addEventListener('playerlayoutchange',apply);
   window.grandVisualizationPlacement={choose,cancel,get enabled(){return wasOn&&!pending&&!!mode;},get mode(){return mode;},get pending(){return pending;}};
 })();

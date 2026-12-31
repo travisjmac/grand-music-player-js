@@ -3,7 +3,7 @@ import {build} from 'esbuild';
 const read=path=>readFile(new URL('../'+path,import.meta.url),'utf8');
 const html=await read('index.html');
 const template=html.slice(html.indexOf('<body>')+6,html.indexOf('<script>window.grandMusicPlayerOptions ||='));
-const files=['dist/GrandMusicPlayer.js','js/player-settings.js','js/playlist-panel.js','js/player-maximize.js','js/playlist.js','js/song-analysis.js','js/lyrics.js','js/lyric-repair.js','js/lyric-cache.js','js/transcription.js','js/tracks.js','js/position.js','js/visualization-panel.js','js/visualization-menu.js','js/background-resolution.js','js/effects.js','js/display-manager.js','js/home.js','js/visualization-placement.js','js/player-panels.js','js/slimline.js','js/player-layouts.js'];
+const files=['dist/GrandMusicPlayer.js','js/player-settings.js','js/playlist-panel.js','js/player-maximize.js','js/playlist.js','js/song-analysis.js','js/lyrics.js','js/lyric-repair.js','js/lyric-cache.js','js/transcription.js','js/tracks.js','js/position.js','js/visualization-panel.js','js/visualization-menu.js','js/background-resolution.js','js/milkdrop.js','js/effects.js','js/display-manager.js','js/home.js','js/visualization-placement.js','js/player-panels.js','js/slimline.js','js/player-layouts.js'];
 let code=(await Promise.all(files.map(read))).join('\n;\n');
 const start=code.indexOf('  const items = [');
 const end=code.indexOf('  let current = 0;',start);
@@ -21,7 +21,7 @@ const detection=(await read('js/content-detection.js')).replace(/^export /gm,'')
 const source=`const bundleURL=document.currentScript.src;\nconst playerTemplate=${JSON.stringify(template)};\n${wrapper}\n${detection}\n${runtime}`;
 await build({stdin:{contents:source,resolveDir:process.cwd(),sourcefile:'GrandMusicPlayerUI.source.js'},bundle:true,format:'iife',outfile:'dist/GrandMusicPlayerUI.js'});
 await build({entryPoints:['dist/GrandMusicPlayerUI.js'],minify:true,outfile:'dist/GrandMusicPlayerUI.min.js'});
-const moduleSource=source.replace('const bundleURL=document.currentScript.src;','const bundleURL=import.meta.url;').replace("window.GrandMusicPlayerUI={mount,version:'0.2.2'};","export {mount}; export default {mount,version:'0.2.2'};");
+const moduleSource=source.replace('const bundleURL=document.currentScript.src;','const bundleURL=import.meta.url;').replace("window.GrandMusicPlayerUI={mount,version:'0.2.3'};","export {mount}; export default {mount,version:'0.2.3'};");
 await build({stdin:{contents:moduleSource,resolveDir:process.cwd(),sourcefile:'GrandMusicPlayerUI.module.js'},bundle:true,format:'esm',outfile:'dist/GrandMusicPlayerUI.mjs'});
 const styles=['player.css','playlist-panel.css','player-maximize.css','player-layouts.css',...['flow.css','dock.css','fan.css','geometry.css','resting.css'].map(name=>'docs/working/mockups/compact-player/'+name),'slimline.css','visualization-panel.css','visualization-placement.css','player-themes.css'];
 let css=(await Promise.all(styles.map(read))).join('\n').replace(/:root/g,'.grand-player-root').replace(/\bbody\b/g,'.grand-player-root');

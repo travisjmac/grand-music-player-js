@@ -115,7 +115,7 @@ function setupVisuals(player, tracks) {
   function renderInfo(){const output=byId('renderResolutionInfo');if(output)output.textContent=scene&&!sky.hidden?scene.canvas.width+' × '+scene.canvas.height+' rendered pixels · screen aspect ratio preserved':'Choose a size for the background. Lyrics and controls keep their normal resolution.';}
   if(renderResolution)renderResolution.onchange=()=>{
     try{storage.setItem('grand-player-background-resolution',renderResolution.value);}catch{}
-    scene?.set({quality:renderQuality()});scene?.resize();renderInfo();
+    milkdrop?.resize();scene?.set({quality:renderQuality()});scene?.resize();renderInfo();
   };
   function launchShell({x,y,...options}, duration=820) {
     const width=sparks.clientWidth;
@@ -152,6 +152,7 @@ function setupVisuals(player, tracks) {
     slow: { style: 'classic', type: 'weeping_willow', interval: 'timer', size: 210, amount: 1, text: 'off', gap: 24, description: 'A long willow every eight seconds.' },
     beat: { style: 'bold', type: 'diamond_ring', interval: 1, size: 170, amount: 1, text: 'lyrics', gap: 8, description: 'Rings on bass hits and lyric accents.' },
     show: { style: 'spectacle', type: 'mixed', interval: 2, size: 240, amount: 2, text: 'both', gap: 16, description: 'Paired shells with a title and lyric accents.' },
+    insane: { style: 'cinematic', type: 'mixed', interval: 'barrage', size: 360, amount: 5, text: 'both', gap: 'every', description: 'Fireworks only · Grand Finale, continuous five-shell cinematic volleys, title and lyrics on every line.' },
     crazy: { style: 'mixed', type: 'mixed', interval: 1, size: 320, amount: 4, text: 'both', gap: 8, description: 'Four big bursts per hit and frequent words.' }
   };
   const visualizationLooks=['cool','mild','medium','hot','insane'];
@@ -190,10 +191,20 @@ function setupVisuals(player, tracks) {
   if(layerShader){const group=document.createElement('optgroup');group.label='Looks from the context-menu example';for(const [id,look]of Object.entries(PLAYER_BACKGROUND_LOOKS))group.append(new Option(look.name,'look:'+id));layerShader.append(group);}
   preset.disabled = !window.GrandFireworks;
   // The renderer reads detailed meters directly from the player's existing audio graph.
+  const audioEngine=byId('backgroundAudioEngine');
+  const meterStatus=byId('audioEngineStatus');
+  function sharedLevels(){
+    return audioEngine?.value!=='player'&&milkdrop?.levels;
+  }
+  if(audioEngine)audioEngine.onchange=()=>{resetResponse();syncMeter();};
   let liveMeter = false;
   function syncMeter() {
+    if(meterStatus){
+      meterStatus.textContent=sharedLevels()?'Following MilkDrop bass, mids and treble.':
+        audioEngine.value==='milkdrop'?'Using player audio until you select a MilkDrop mix.':'Using player audio.';
+    }
     const needed = !!(scene && typeof analyser?.getByteFrequencyData==='function' && !sky.hidden && !previewTimer && !media.paused && !media.seeking
-      && scene.needsDetailedAudio);
+      && scene.needsDetailedAudio && !sharedLevels());
     if (needed === liveMeter) return;
     if (needed) scene.connectAudio(analyser);
     else scene.setAudio(response);
@@ -233,7 +244,8 @@ function setupVisuals(player, tracks) {
     return values;
   }
   // Create each renderer only on demand, after its container has dimensions.
-  function configureBackground(config) {
+  function configureBackground(config,mixingMilk=false) {
+    if(!mixingMilk)milkdrop?.stop();
     if(qualityLevel){
       let available=layerLimit();
       config={...config,quality:qualityLevel===1?65:50,groups:(config.groups||[]).map(group=>{
@@ -265,7 +277,7 @@ function setupVisuals(player, tracks) {
       const index=Number(button.dataset.layer);button.disabled=index>=count;
       button.setAttribute('aria-pressed',String(index<count&&index===selectedLayer));
       button.setAttribute('aria-label','Layer '+(index+1)+(index<count?' · '+layers[index].effect:' · inactive'));
-      button.title=index<count?'Select layer '+(index+1):'Shift + '+(index+1)+' sets the number of layers';
+      button.title=index<count?'Select layer '+(index+1):'Enable this layer via Random + Morph';
     }
     const layer=layers[selectedLayer];
     if(layerShader){layerShader.disabled=!layer;layerShader.value=layer?.effect||'';}
@@ -295,7 +307,7 @@ function setupVisuals(player, tracks) {
   }
   function selectLayer(number){
     const layers=activeLayers();
-    if(number>layers.length){layerMessage('Layer '+number+' is inactive. Shift + '+number+' sets '+number+' backgrounds'+(number>layerLimit()?' (currently capped at 2 for performance).':'.'));return;}
+    if(number>layers.length){layerMessage('Layer '+number+' is inactive. Use Random + Morph to enable more layers'+(number>layerLimit()?' (currently capped at 2 for performance).':'.'));return;}
     selectedLayer=number-1;layerMessage('');syncLayerControls();
   }
   function setLayerShader(effect){
@@ -359,7 +371,8 @@ function setupVisuals(player, tracks) {
     if(!performanceFrame)performanceFrame=requestAnimationFrame(performanceTick);
   }
   function performanceVisibility(){performanceSampler.reset();refreshPerformance();}
-  function changeHeat() {
+  function changeHeat(mixingMilk=false) {
+    if(!mixingMilk)milkdrop?.stop();
     if(Object.hasOwn(randomPresetCounts,heat.value)){const selected=heat.value;randomLayers(randomPresetCounts[selected]);heat.value=selected;controls();return;}
     stopPreview();
     if(heat.value==='custom'&&scene){sky.hidden=false;scene.resume();mix();controls();return;}
@@ -412,7 +425,7 @@ function setupVisuals(player, tracks) {
         return group;
       });
       try {
-        configureBackground({ ...mix(), groups });
+        configureBackground({ ...mix(), groups },mixingMilk);
       } catch (error) {
         console.warn('Background unavailable', error);
         heat.value = 'off';
@@ -443,18 +456,19 @@ function setupVisuals(player, tracks) {
     }
     gap.disabled = !active || !['both','lyrics'].includes(captions.value);
     gap.closest('label').hidden=active&&['both','lyrics'].includes(captions.value);
-    const off = !active && heat.value === 'off';
+    const off = !active && heat.value === 'off' && !milkdrop?.active;
     const toggle=byId('effectsToggle');
     if(toggle){toggle.setAttribute('aria-pressed',String(!off));toggle.title=!off?'Turn visualizations off':'Turn visualizations on';}
     const finale=byId('grandFinale');
     if(finale)finale.disabled=!active||typeof show?.launchFinale!=='function'||performance.now()<finaleReadyAt;
     syncLayerControls();
-    preview.disabled = off || (lyricsOnly && !media.paused);
+    preview.disabled = milkdrop?.active || off || (lyricsOnly && !media.paused);
     full.disabled = false;
     stage.hidden = off;
     view.hidden = off;
     byId('largeSpectrum').hidden = true;
     note.textContent = [
+      milkdrop?.active && 'MilkDrop',
       heat.disabled ? 'Backgrounds unavailable.' : heat.value !== 'off' && heat.selectedOptions[0].text,
       preset.disabled ? 'Fireworks unavailable.' : active && (lyricsOnly && gap.value !== 'every' ? 'Lyrics only · ' + gap.selectedOptions[0].text : shows[preset.value].description),
       off && 'Choose a background or fireworks show to open the effects window.'
@@ -478,7 +492,7 @@ function setupVisuals(player, tracks) {
     hits = 0;
     seekShow();
     lastBurst = -Infinity;
-    nextBurst = media.currentTime + (bursts.value === 'auto' ? .25 : 8);
+    nextBurst = media.currentTime + (bursts.value === 'barrage' ? 0 : bursts.value === 'auto' ? .25 : 8);
     lastCue = null;
     nextLineAtTop = true;
     nextLyric = player.audio.currentTime + Number(gap.value);
@@ -486,6 +500,11 @@ function setupVisuals(player, tracks) {
   function changeShow() {
     stopPreview();
     const settings = shows[preset.value];
+    const insane=preset.value==='insane';
+    if(insane){
+      heat.value='off';
+      changeHeat();
+    }
     show?.clear();
     sparks.hidden = !settings;
     if (settings) {
@@ -513,6 +532,10 @@ function setupVisuals(player, tracks) {
     if (bursts.value === 'auto' && preset.value !== 'off') prepareShow();
     resetClock();
     controls();
+    if(insane&&!sparks.hidden){
+      if(grandFinale&&!grandFinale.disabled)grandFinale.click();
+      else burst(1);
+    }
   }
   heat.onchange = ()=>backgrounds.has(heat.value)?setLayerShader(backgrounds.get(heat.value)):changeHeat();
   preset.onchange = changeShow;
@@ -540,22 +563,29 @@ function setupVisuals(player, tracks) {
   const effectsToggle=byId('effectsToggle');
   let rememberedEffects={background:'cool',fireworks:'lyrics'};
   if(effectsToggle)effectsToggle.onclick=()=>{
-    if(heat.value!=='off'||preset.value!=='off'){
-      rememberedEffects={background:heat.value,fireworks:preset.value};off();
+    if(milkdrop?.active||heat.value!=='off'||preset.value!=='off'){
+      rememberedEffects={background:heat.value,fireworks:preset.value,milk:milkdrop?.active};off();
     }else{
       heat.value=rememberedEffects.background;preset.value=rememberedEffects.fireworks;
-      changeHeat();changeShow();
+      if(rememberedEffects.milk)milkdrop.start();else changeHeat();changeShow();
     }
   };
   let finaleReadyAt=0,finaleTimer;
   const grandFinale=byId('grandFinale');
   if(grandFinale)grandFinale.onclick=()=>{
     if(!show||performance.now()<finaleReadyAt)return;
-    // The ordinary finale never uses World Ender's recursive chain or unlimited budgets.
-    const budget=qualityLevel?qualitySettings().show:{maxParticles:8000,maxRockets:14};
-    show.setOptions({show:budget,finale:{type:'super-grand-finale',trails:qualityLevel===2?3:qualityLevel?5:8,particleScale:qualityLevel?.65:.9}});
+    const intense=preset.value==='insane'&&qualityLevel===0;
+    const budget=qualityLevel||intense?qualitySettings().show:{maxParticles:8000,maxRockets:14};
+    // Grand Fireworks 1.11.1 caps trails at 20 and both finale multipliers at 2.
+    const finale={
+      type:'super-grand-finale',
+      trails:intense?20:qualityLevel===2?3:qualityLevel?5:8,
+      burstScale:intense?2:1,
+      particleScale:intense?2:qualityLevel?.65:.9
+    };
+    show.setOptions({show:budget,finale});
     show.launchFinale({stopAfter:false,forceSuper:true});
-    document.dispatchEvent(new CustomEvent('visualizationfinale',{detail:{show:budget,finale:{type:'super-grand-finale',trails:qualityLevel===2?3:qualityLevel?5:8,particleScale:qualityLevel?.65:.9}}}));
+    document.dispatchEvent(new CustomEvent('visualizationfinale',{detail:{show:budget,finale}}));
     finaleReadyAt=performance.now()+10000;grandFinale.disabled=true;
     clearTimeout(finaleTimer);finaleTimer=setTimeout(()=>{show?.setOptions(qualitySettings());controls();},10000);
   };
@@ -573,9 +603,9 @@ function setupVisuals(player, tracks) {
   function randomize(){
     randomLayers();
   }
-  function randomLayers(){
+  function randomLayers(requested,withMilk=false){
     if(heat.disabled)return;
-    layeredCount=Math.min(layerLimit(),Number.isFinite(arguments[0])?arguments[0]:activeLayers().length||2);layeredMix=[];heat.value='random-duo';changeHeat();layerMessage('');
+    layeredCount=Math.min(layerLimit(),Number.isFinite(requested)?requested:activeLayers().length||2);layeredMix=[];heat.value='random-duo';changeHeat(withMilk);layerMessage('');
   }
   function setLayerCount(requested){
     if(heat.disabled)return;
@@ -605,6 +635,32 @@ function setupVisuals(player, tracks) {
   if(byId('randomVisualization'))byId('randomVisualization').onclick=randomize;
   if(byId('randomLayers'))byId('randomLayers').onclick=randomLayers;
   if(byId('cycleLayers'))byId('cycleLayers').onclick=cycleLayers;
+  function shortcutLook(key){
+    if(key===6){
+      if(preset.disabled)return;
+      preset.value='insane';
+      changeShow();
+      return;
+    }
+    if(key>=4)randomLayers(key===4?2:4);
+    else milkdrop?.start(['solo','blend','cycle'][key-1]);
+  }
+  const milkdrop=byId('milkdropTab')?setupMilkDrop(player,sky,(mode,background)=>{
+    stopPreview();
+    if(mode!=='solo'&&!heat.disabled){
+      if(background){
+        configureBackground(background,true);
+        heat.value='custom';
+        controls();
+      }else randomLayers(mode==='cycle'?2:1,true);
+      if(!sky.hidden){syncMeter();return true;}
+    }
+    heat.value='off';
+    sky.hidden=true;
+    scene?.pause();
+    syncMeter();
+    controls();
+  },()=>{syncMeter();controls();},shareMilkAudio):null;
   heat.value = preset.value = 'off';
   full.checked = false;
   changeShow();
@@ -613,7 +669,7 @@ function setupVisuals(player, tracks) {
   document.addEventListener('visibilitychange',performanceVisibility);
   if(byId('retryQuality'))byId('retryQuality').onclick=()=>{
     qualityLevel=0;show?.clear();lastWordElement=null;show?.setOptions(qualitySettings());scene?.set({quality:renderQuality()});renderInfo();
-    performanceSampler.reset();lastFps=undefined;layerMessage('Full quality restored. Extra layers can be added with Shift + 1–5.');
+    performanceSampler.reset();lastFps=undefined;layerMessage('Full quality restored. Use Random + Morph to add layers.');
     updatePerformanceStatus();controls();
   };
   updatePerformanceStatus();refreshPerformance();
@@ -632,8 +688,12 @@ function setupVisuals(player, tracks) {
       const middle = i === 1 && amount === 3;
       const size = event ? extent * (amount === 1 ? .44 : middle ? .42 : .35)
         : Math.min(width * .32, height * .58, Number(radius.value) * (.72 + .28 * strength) * (1 - i * .05));
+      const intense=bursts.value==='barrage'&&!event;
       const options = {
-        radius: size, type, density: event?.accent ? 1.45 : amount > 2 ? .75 : 1.3, sound: false
+        radius: intense?Math.min(width*.32,height*.58,Number(radius.value)):size,
+        type,
+        density: intense&&!qualityLevel ? 8 : intense||event?.accent ? 1.45 : amount > 2 ? .75 : 1.3,
+        sound: false
       };
       if (event) {
         // Converge on the accent together, even when the rockets fan out.
@@ -790,6 +850,11 @@ function setupVisuals(player, tracks) {
         nextBurst = t + 2.5;
       }
     }
+    // Use playback time so quiet passages keep firing and pause freezes the cadence.
+    if(bursts.value==='barrage'&&t>=nextBurst){
+      burst(1);
+      nextBurst=t+[.64,.96,1.28][qualityLevel];
+    }
     if (bursts.value === 'timer' && t >= nextBurst) {
       burst(.9);
       nextBurst = t + 8;
@@ -832,7 +897,24 @@ function setupVisuals(player, tracks) {
     liveMeter = false;
     if (!previewTimer) scene?.setAudio(response);
   }
+  // Butterchurn normalizes each band around 1. Grand Backgrounds takes percentages.
+  function shareMilkAudio(levels,audio){
+    if(!scene||sky.hidden||previewTimer||!levels||!sharedLevels())return;
+    const percent=value=>Math.max(0,Math.min(100,(value||0)*50));
+    const {bass,mid,treb,bass_att,mid_att,treb_att}=levels;
+    response.bass=percent(bass);
+    response.mid=percent(mid);
+    response.treble=percent(treb);
+    response.beat=percent(3*Math.max(bass-bass_att,mid-mid_att,treb-treb_att));
+    response.level=percent(.5*bass_att+.3*mid_att+.2*treb_att);
+    if(scene.needsDetailedAudio&&audio?.freqArray?.length){
+      const bins=audio.freqArray;
+      const spectrum=Array.from({length:64},(_,i)=>Math.min(100,bins[Math.floor(i*bins.length/64)]*100/255));
+      scene.setAudio({...response,spectrum});
+    }else scene.setAudio(response);
+  }
   function driveBackground(bins, now) {
+    if(sharedLevels())return;
     if (!scene || sky.hidden || previewTimer || !edges) return;
     if (liveMeter || media.paused || media.seeking) return;
     const dt = previousFrame ? Math.min(.1,(now - previousFrame) / 1000) : 1 / 60;
@@ -937,6 +1019,7 @@ function setupVisuals(player, tracks) {
     pulse();
   };
   function destroy() {
+    milkdrop?.destroy();
     contextMenu?.destroy();
     cancelAnimationFrame(performanceFrame);clearTimeout(finaleTimer);
     document.removeEventListener('visibilitychange',performanceVisibility);
@@ -1000,7 +1083,14 @@ function setupVisuals(player, tracks) {
     contextRegistry.clear();
     function item(id,label,run,extra={}){if(run)contextRegistry.set(id,run);return {id,label,run,...extra};}
     const branch=(id,label,items,extra={})=>item(id,label,null,{items,...extra});
-    const result=[];
+    const looks=['MilkDrop only','MilkDrop + 1 background · 10s / 10s','MilkDrop + 2 backgrounds · 12s / 8s',
+      '2 random backgrounds','4 random backgrounds','Insane · Cinematic fireworks only'];
+    const result=[branch('quick-looks','Visualization presets',looks.map((label,index)=>{
+      const key=index+1;
+      return item('preset-'+key,label,()=>shortcutLook(key),{
+        key:'Shift+'+key,disabled:key===6?preset.disabled:key>=4?heat.disabled:!milkdrop
+      });
+    }))];
     for(let number=1;number<=5;number++){
       const layer=activeLayers()[number-1],settings=layer?.get()||{},prefix='layer-'+number;
       const patch=(key,value)=>editLayer(number,key==='palette'?paletteSettings(value):{[key]:value});
@@ -1047,8 +1137,11 @@ function setupVisuals(player, tracks) {
     result.push(item('visualizations-toggle','Toggle visualizations',()=>{const button=byId('effectsToggle')||document.querySelector('.global-visual input');button?.click();},{key:'V'}));
     result.push(branch('configure','Edit visualizations…',[
       item('configure-backgrounds','Backgrounds',()=>window.visualizationPanel?.open('backgrounds')),
-      item('configure-fireworks','Fireworks',()=>window.visualizationPanel?.open('fireworks'))
+      item('configure-fireworks','Fireworks',()=>window.visualizationPanel?.open('fireworks')),
+      item('configure-milkdrop','MilkDrop',()=>window.visualizationPanel?.open('milkdrop'))
     ]));
+    if(byId('shortcuts'))result.push(item('keyboard-help','Keyboard shortcuts',()=>byId('shortcuts').click(),{key:'?'}));
+    if(byId('playerAbout'))result.push(item('player-about','About Grand Music Player JS',()=>byId('playerAbout').click()));
     return result;
   }
   function menuSnapshot(){
@@ -1080,7 +1173,7 @@ function setupVisuals(player, tracks) {
     };
   }
   return {
-    listen, driveBackground, stopPreview, destroy, off, setBackground, scope, follow,cycleBackground,cycleLook,randomize,randomLayers,cycleLayers,selectLayer,setLayerCount,
+    milkdrop, shortcutLook, listen, driveBackground, stopPreview, destroy, off, setBackground, scope, follow,cycleBackground,cycleLook,randomize,randomLayers,cycleLayers,selectLayer,setLayerCount,
     displaySnapshot,reportPerformance,runContextAction,contextActions,lyricMode,
     get background() { return scene; },
     get fireworks() { return show; }

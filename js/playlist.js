@@ -40,6 +40,28 @@ function setupQueue(picker, openTrack, setArtwork) {
     return {file:{name},url:'audio/'+name,coverUrl:'assets/covers/'+name.replace(/[.]mp3$/i,'.'+(extensions[name]||'jpg'))};
   });
   let current = 0;
+  let shuffled=false,history=[],remaining=[];
+  const shuffleButton=get('shuffle');
+  function syncShuffle(){
+    const available=new Set(items);
+    history=history.filter(item=>available.has(item));
+    remaining=remaining.filter(item=>available.has(item));
+    available.delete(items[current]);
+    for(const item of history)available.delete(item);
+    for(const item of remaining)available.delete(item);
+    for(const item of available){
+      const index=Math.floor(Math.random()*(remaining.length+1));
+      remaining.splice(index,0,item);
+    }
+  }
+  shuffleButton.onclick=()=>{
+    shuffled=!shuffled;
+    history=[];
+    remaining=[];
+    shuffleButton.setAttribute('aria-pressed',String(shuffled));
+    if(shuffled)syncShuffle();
+    document.dispatchEvent(new Event('playerqueuechange'));
+  };
   let adding = false;
   const coverPicker=document.createElement('input');coverPicker.type='file';coverPicker.accept='image/png,image/jpeg,image/webp';coverPicker.hidden=true;coverPicker.className='queue-art-picker';document.body.append(coverPicker);let coverItem;
   function updateCover(item=items[current]){if(!item)return;coverItem=item;coverPicker.click();}
@@ -152,7 +174,12 @@ function setupQueue(picker, openTrack, setArtwork) {
       };
       menu.append(control);
     }
-    action('Play next', () => move(item,current + 1), index === current || index === current+1);
+    action('Play next', () => {
+      if(shuffled){
+        remaining=[item,...remaining.filter(entry=>entry!==item)];
+        document.dispatchEvent(new Event('playerqueuechange'));
+      }else move(item,current+1);
+    },index===current||(shuffled?remaining[0]===item:index===current+1));
     action('Update cover art',()=>updateCover(item));
     action('Reset cover art',()=>resetCover(item));
     action('View lyrics', () => { detailItem = item; showDetails(item,true); });
@@ -182,6 +209,7 @@ function setupQueue(picker, openTrack, setArtwork) {
   }
 
   function render() {
+    if(shuffled)syncShuffle();
     menu.hidePopover();
     dragging = null;
     get('total').textContent = items.length;
@@ -238,7 +266,11 @@ function setupQueue(picker, openTrack, setArtwork) {
     const row = list.children[index];
     if (row) list.scrollTop = row.offsetTop - list.clientHeight / 3;
   }
-  function start(index, autoplay = true) {
+  function start(index, autoplay = true, backwards=false) {
+    if(shuffled&&index!==current){
+      if(!backwards&&items[current])history.push(items[current]);
+      remaining=remaining.filter(item=>item!==items[index]);
+    }
     current = index;
     const item = items[current];
     render();
@@ -320,7 +352,17 @@ function setupQueue(picker, openTrack, setArtwork) {
       start(items.length-1);
       switchPanel('queue');
     },
-    next(autoplay=true) { if (current + 1 < items.length) start(current+1,autoplay); },
-    previous(autoplay=true) { if(current>0)start(current-1,autoplay); }
+    get hasNext(){return shuffled?remaining.length>0:current+1<items.length;},
+    get hasPrevious(){return shuffled?history.length>0:current>0;},
+    next(autoplay=true) {
+      if(!this.hasNext)return;
+      start(shuffled?items.indexOf(remaining[0]):current+1,autoplay);
+    },
+    previous(autoplay=true) {
+      if(!this.hasPrevious)return;
+      if(!shuffled)return start(current-1,autoplay);
+      remaining.unshift(items[current]);
+      start(items.indexOf(history.pop()),autoplay,true);
+    }
   };
 }

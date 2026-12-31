@@ -1,0 +1,123 @@
+<!doctype html><meta charset="utf-8"><title>MilkDrop integration</title><p id="status">Starting</p><iframe style="width:95vw;height:75vh" src="../index.html?preview=standard"></iframe><script>
+const frame=document.querySelector('iframe'),statusLine=document.querySelector('#status');
+frame.onload=async()=>{
+ const win=frame.contentWindow,doc=win.document,get=id=>doc.getElementById(id),check=(v,m)=>{if(!v)throw Error(m)};
+ try{
+ check(!doc.querySelector('script[src*=butterchurn]'),'early fetch');
+ const shift=n=>doc.dispatchEvent(new win.KeyboardEvent('keydown',{key:'!@#$%^'[n-1],code:'Digit'+n,shiftKey:true,bubbles:true,cancelable:true}));
+ const actions=win.grandPlayerEffects.contextActions();
+ const looks=actions.find(item=>item.id==='quick-looks').items;
+ check(looks.length===6&&looks.every((item,i)=>item.key==='Shift+'+(i+1)),'context shortcuts');
+ check(actions.find(item=>item.id==='configure').items.some(item=>item.id==='configure-milkdrop'),'MilkDrop settings missing');
+ get('playerAbout').click();
+ check(get('grand-about').matches(':popover-open')&&get('grand-about').textContent.includes('Ryan Geiss'),'About credits');
+ get('grand-about').hidePopover();
+ get('shortcuts').click();
+ check(get('keyboardShortcuts').querySelectorAll('kbd').length>6&&get('keyboardShortcuts').textContent.includes('Shift + 3'),'shortcut help');
+ get('closeShortcuts').click();
+ looks[0].run();
+ const start=performance.now();
+ while(get('milkPreset').disabled){if(!get('milkRetry').hidden||performance.now()-start>15000)throw Error(get('milkStatus').textContent);await new Promise(r=>setTimeout(r,60))}
+ win.grandVisualizationPlacement.choose('foreground');
+ let canvas=get('milkCanvas'),preset=get('milkPreset');
+ check(canvas&&preset.options.length>2,'missing canvas or catalog');
+ get('openMilkSettings').click();
+ check(get('milkdropTab').getAttribute('aria-selected')==='true','index settings link');
+ win.visualizationPanel.close();
+ check(get('current-config-code').textContent.includes(preset.value),'missing preset in embed code');
+ get('milkResolution').value='320x240';get('milkResolution').dispatchEvent(new Event('change'));
+ await new Promise(r=>setTimeout(r,240));
+ check(canvas.width<=320&&canvas.height<=240&&canvas.width>0,'resolution '+canvas.width);
+ const first=preset.value;get('milkRandom').click();check(first!==preset.value,'random');
+ get('showPreset').value='lyrics';get('showPreset').dispatchEvent(new Event('change'));
+ check(get('visualizationForeground').contains(get('sparks'))&&!get('sparks').hidden,'lyrics');
+ const count=()=>win.grandPlayerEffects.background.backgrounds.filter(layer=>!layer.removed).length;
+ check(get('sky').hidden,'solo');
+ shift(2);
+ check(count()===1&&canvas.style.opacity==='1'&&!get('sky').hidden,'blend');
+ shift(3);
+ check(count()===2&&get('milkMix').value==='cycle'&&get('milkCanvas')===canvas,'cycle');
+ check(win.grandPlayerEffects.milkdrop.levels,'missing Butterchurn levels');
+ const source=get('backgroundAudioEngine');
+ check(get('audioEngineStatus').textContent.includes('Following'),'shared source');
+ source.value='player';source.dispatchEvent(new win.Event('change'));
+ check(get('audioEngineStatus').textContent.includes('player audio'),'player override');
+ source.value='milkdrop';source.dispatchEvent(new win.Event('change'));
+ check(get('audioEngineStatus').textContent.includes('Following'),'MilkDrop override');
+ // Advance only the renderer clock. No track or audio output is required.
+ const media=win.grandPlayer.audio;
+ const levels=win.grandPlayerEffects.milkdrop.levels;
+ const scene=win.grandPlayerEffects.background;
+ const originalFrame=win.requestAnimationFrame;
+ let offset=0;
+ try{
+   Object.defineProperty(media,'paused',{configurable:true,get:()=>false});
+   win.requestAnimationFrame=callback=>originalFrame.call(win,now=>callback(now+offset));
+   const step=()=>new Promise(resolve=>originalFrame.call(win,resolve));
+   await step();await step();
+   check(Math.abs(scene.audioLevels.bass-Math.min(100,levels.bass*50))<.01,'bass mismatch');
+   offset=10500;await step();await step();
+   check(win.getComputedStyle(canvas).opacity==='1','MilkDrop cut before 60%');
+   offset=12500;await step();await step();
+   check(canvas.style.opacity==='0'&&win.getComputedStyle(canvas).transitionDuration==='1s','missing one-second background fade');
+   await new Promise(resolve=>setTimeout(resolve,1100));
+   check(win.getComputedStyle(canvas).opacity==='0','background never reached full visibility');
+   offset=20100;await step();await step();
+   check(canvas.style.opacity==='1','missing MilkDrop return');
+   await new Promise(resolve=>setTimeout(resolve,1100));
+   check(win.getComputedStyle(canvas).opacity==='1','MilkDrop never reached full visibility');
+ }finally{win.requestAnimationFrame=originalFrame;delete media.paused;}
+ check(!get('sparks').hidden,'mix hid lyrics');
+ let finales=0;
+ doc.addEventListener('visualizationfinale',()=>finales++);
+ get('retryQuality').click();
+ shift(6);
+ check(get('showPreset').value==='insane'&&get('cluster').value==='5'&&get('radius').value==='360'&&get('bursts').value==='barrage'&&get('fireStyle').value==='cinematic','Insane fireworks');
+ check(get('captions').value==='both'&&get('wordGap').value==='every'&&!get('sparks').hidden,'Insane lyrics');
+ check(!get('milkCanvas')&&get('heat').value==='off'&&get('sky').hidden,'Insane left a background active');
+ check(finales===1,'missing opening finale');
+ const show=win.grandPlayerEffects.fireworks;
+ check(show.options.performance.preset==='ultra','missing ultra preset');
+ {
+   check(show.options.show.maxParticles===Infinity&&show.options.show.maxRockets===Infinity,'opening cap');
+   const finale=show.options.finale;
+   check(finale.trails===20&&finale.burstScale===2&&finale.particleScale===2,'finale particle settings');
+ }
+ const shells=[];
+ doc.addEventListener('visualizationshell',event=>shells.push(event.detail.options));
+ try{
+   for(const [name,value] of Object.entries({paused:false,readyState:4,currentTime:4})){
+     Object.defineProperty(media,name,{configurable:true,value});
+   }
+   win.grandPlayerEffects.follow();
+   Object.defineProperty(media,'currentTime',{configurable:true,value:4.63});
+   win.grandPlayerEffects.follow();
+   check(shells.length===5,'second volley launched before 640 ms');
+   Object.defineProperty(media,'currentTime',{configurable:true,value:4.65});
+   win.grandPlayerEffects.follow();
+   check(shells.length===10,'missing continuous volleys '+shells.length);
+   check(shells.every(shell=>shell.density===8),'shell density below 8');
+   check(show.rockets.filter(rocket=>rocket.density===8).length>=10,'renderer lost shell density');
+   statusLine.textContent='Particles · '+show.options.show.maxParticles+' · density '+shells[0].density;
+ }finally{delete media.paused;delete media.readyState;delete media.currentTime;}
+ shift(4);check(!get('sky').hidden&&count()===2,'two backgrounds');
+ shift(5);check(count()===4,'four backgrounds');
+ shift(1);
+ while(preset.disabled){if(!get('milkRetry').hidden||performance.now()-start>30000)throw Error(get('milkStatus').textContent);await new Promise(r=>setTimeout(r,60))}
+ canvas=get('milkCanvas');
+ const resolution=get('backgroundResolution');
+ resolution.value='640x480';resolution.dispatchEvent(new Event('change'));
+ check(get('milkResolution').value==='640x480','shared resolution');
+ get('milkMorph').value='5';get('milkRandom').click();
+ const before=canvas.width;
+ let cycles=0;
+ // Force a measured frame-rate dip through the same rendering loop used by playback.
+ await new Promise(resolve=>{function slow(){const until=performance.now()+55;while(performance.now()<until){}if(++cycles<13)win.requestAnimationFrame(slow);else resolve()}win.requestAnimationFrame(slow)});
+ check(canvas.width<before,'no morph reduction '+get('milkPixels').textContent);
+ const reduced=canvas.width;
+ get('milkStop').click();
+ check(!get('milkCanvas')&&!get('sparks').hidden,'stop or lyric preservation');
+ statusLine.textContent='PASS · '+statusLine.textContent+' · morph '+before+' → '+reduced+' · '+preset.options.length+' presets · '+canvas.width+' × '+canvas.height+' · '+get('milkStatus').textContent;
+ }catch(e){statusLine.textContent='FAIL '+e.message}
+};
+</script>

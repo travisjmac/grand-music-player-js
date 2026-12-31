@@ -38,12 +38,13 @@
   <button type="button" popovertarget="grand-about">About</button>\r
 </nav></div>\r
   <section id="grand-about" popover aria-labelledby="about-title">\r
-    <h2 id="about-title">About Grand Music Player JS</h2>\r
-    <p>Created by <a href="https://travisjmac.com/">Travis MacDonald</a>. The player uses Grand Backgrounds and Grand Fireworks to make the visuals move with your music.</p>\r
-    <h3>Source code on GitHub</h3>\r
+    <h2 id="about-title">Grand Music Player JS \xB7 v0.2.3</h2>\r
+    <h3>Three projects by <a href="https://travisjmac.com/">Travis MacDonald</a></h3>\r
     <a href="https://github.com/travisjmac/grand-music-player-js">Grand Music Player JS</a>\r
     <a href="https://github.com/travisjmac/grand-backgrounds-js">Grand Backgrounds JS</a>\r
     <a href="https://github.com/travisjmac/grand-fireworks-js">Grand Fireworks JS</a>\r
+    <h3>MilkDrop</h3>\r
+    <p>Ryan Geiss created <a href="https://www.geisswerks.com/about_milkdrop.html">MilkDrop</a> for Winamp. Jordan Berg brought it to the browser with <a href="https://github.com/jberg/butterchurn">Butterchurn</a> and the <a href="https://github.com/jberg/butterchurn-presets">preset pack</a>. Each preset lists its artist.</p>\r
     <button type="button" popovertarget="grand-about" popovertargetaction="hide">Close</button>\r
   </section>\r
   <div id="trackMenu" popover aria-label="Track actions"></div>\r
@@ -101,6 +102,7 @@
           <button id="play" aria-label="Play" title="Play"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg></button>\r
           <button id="stop" aria-label="Stop" title="Stop"><svg viewBox="0 0 24 24"><path d="M5 5h14v14H5z"/></svg></button>\r
           <button id="nextTrack" aria-label="Next track" title="Next track"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 5l11 7-11 7z"/></svg></button>\r
+          <button id="shuffle" aria-pressed="false" aria-label="Shuffle playlist" title="Shuffle playlist"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h3c5 0 7 12 12 12h3m-4-4 4 4-4 4M3 18h3c5 0 7-12 12-12h3m-4-4 4 4-4 4"/></svg></button>\r
           <button id="repeat" aria-pressed="false" aria-label="Repeat track" title="Repeat track"><svg viewBox="0 0 24 24"><path d="m15 2 4 4-4 4M19 6H8a5 5 0 0 0-5 5m6 11-4-4 4-4m-4 4h11a5 5 0 0 0 5-5"/></svg></button>\r
           <div class="volume">\r
             <button id="mute" aria-label="Mute" title="Mute"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path id="sound" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>\r
@@ -118,6 +120,7 @@
         <button data-visualization-configure aria-controls="visualizationSettings" aria-haspopup="dialog">Visualizations</button>\r
         <button aria-controls="library" aria-expanded="false" hidden disabled>Saved tracks</button>\r
         <button type="button" id="shortcuts">Shortcuts</button>\r
+        <button type="button" id="playerAbout" popovertarget="grand-about">About</button>\r
       </div>\r
       <details name="dock" id="queue" aria-label="Playlist">\r
         <summary>Playlist <span class="ridges"></span><span id="position"></span></summary>\r
@@ -200,7 +203,7 @@
     <div id="visualizationHud">\r
       <output id="layerStatus" aria-live="polite">Backgrounds off</output>\r
       <div class="layer-picker" role="group" aria-label="Select visualizer background layer"></div>\r
-      <p>1\u20135 select \xB7 Shift + 1\u20135 layer count<br>[ / ] shader \xB7 ? help</p>\r
+      <p>1\u20135 select \xB7 Shift + 1\u20136 presets<br>[ / ] shader \xB7 ? help</p>\r
       <output id="layerFeedback" aria-live="polite"></output>\r
       <span id="fpsStatus"></span>\r
     </div>\r
@@ -252,7 +255,12 @@
       <tr><th><kbd>L</kbd></th><td>Lyrics on or off</td></tr>\r
       <tr><th><kbd>R</kbd></th><td>Repeat track on or off</td></tr>\r
       <tr><th><kbd>1</kbd>\u2013<kbd>5</kbd></th><td>Select an existing background layer</td></tr>\r
-      <tr><th><kbd>Shift + 1</kbd>\u2013<kbd>Shift + 5</kbd></th><td>Enable 1\u20135 layers, all with random effects, colours, settings and morphing</td></tr>\r
+      <tr><th><kbd>Shift + 1</kbd></th><td>MilkDrop only</td></tr>\r
+      <tr><th><kbd>Shift + 2</kbd></th><td>MilkDrop and one random background \xB7 10 seconds each</td></tr>\r
+      <tr><th><kbd>Shift + 3</kbd></th><td>MilkDrop for 12 seconds, then two random backgrounds for 8 seconds</td></tr>\r
+      <tr><th><kbd>Shift + 4</kbd></th><td>Two random Grand Backgrounds</td></tr>\r
+      <tr><th><kbd>Shift + 5</kbd></th><td>Four random Grand Backgrounds</td></tr>\r
+      <tr><th><kbd>Shift + 6</kbd></th><td>Insane \xB7 fireworks only, opening finale and continuous cinematic volleys</td></tr>\r
       <tr><th><kbd>[</kbd> / <kbd>]</kbd></th><td>Previous or next shader on the selected layer</td></tr>\r
       <tr><th><kbd>/</kbd></th><td>Next combined visualization look</td></tr>\r
       <tr><th><kbd>\\</kbd></th><td>Random background mix; keeps fireworks unchanged</td></tr>\r
@@ -274,8 +282,16 @@
   </aside>\r
   <section class="visualization-explainer" id="visualization-guide" aria-labelledby="visualization-guide-title">\r
     <h2 id="visualization-guide-title">Make the music visible.</h2>\r
-    <p>Open Configure \u2192 Visualizations for the shared Backgrounds and Fireworks window, or use the waveform icon to turn your current mix on and off.</p>\r
-    <div class="explanation-columns"><div><h3>Backgrounds that move with your music</h3><p>Combine up to five Grand Backgrounds layers. Give each its own shader, colours, blend, morph and switching rhythm. The default mix has two independently randomized layers; Shift+1\u20135 builds that many random morphing layers.</p><p>Choose Page background to keep the site visible, or Foreground for an immersive view. Firework lyric particles remain above page content in either mode.</p></div><div><h3>Lyrics with a little magic</h3><p>Regular fireworks start off. The default visualization adds timed firework words that hold in sentence order and then dissolve. The Fireworks tab adds shows or a finite Grand Finale when you want them.</p><p>Lyrics opens the song text. Display options and timing repair stay available through Configure / repair lyrics.</p></div></div>\r
+    <p>Open Configure \u2192 Visualizations for the Backgrounds, MilkDrop and Fireworks tabs, or use the waveform icon to turn your current mix on and off.</p>\r
+    <div class="explanation-columns"><div><h3>Backgrounds that move with your music</h3><p>Combine up to five Grand Backgrounds layers. Give each its own shader, colours, blend, morph and switching rhythm. The default mix has two independently randomized layers. Shift+4 starts two random layers and Shift+5 starts four.</p><p>Choose Page background to keep the site visible, or Foreground for an immersive view. Firework lyric particles remain above page content in either mode.</p></div><div><h3>Lyrics with a little magic</h3><p>Regular fireworks start off. The default visualization adds timed firework words that hold in sentence order and then dissolve. The Fireworks tab adds shows or a finite Grand Finale when you want them.</p><p>Lyrics opens the song text. Display options and timing repair stay available through Configure / repair lyrics.</p></div></div>\r
+    <h3>MilkDrop</h3>\r
+    <p>Press <kbd>Shift + 1</kbd> for MilkDrop alone, or <button type="button" id="openMilkSettings">Open MilkDrop settings</button> to choose a preset. Press Play to see it react to your song. The first selection loads Butterchurn and its presets from jsDelivr.</p>\r
+    <details><summary>Mixing, preset timing and performance</summary><div>\r
+    <p><strong>Mix</strong> \xB7 Shift+2 alternates MilkDrop and one random background every 10 seconds. Shift+3 gives MilkDrop 12 seconds and two Grand Backgrounds 8 seconds. Each swap takes one second. Lyrics stay above both scenes.</p>\r
+    <p><strong>Presets</strong> \xB7 Pick one, roll a random preset or advance in sequence. Switch manually, every 1\u2013600 seconds or every 1\u2013128 beats. Morph duration controls transitions between presets from 0 to 30 seconds.</p>\r
+    <p><strong>Audio and resolution</strong> \xB7 In Backgrounds, Auto shares MilkDrop\u2019s audio levels during mixes. Player keeps the original response. MilkDrop uses shared levels when available. Set a maximum render resolution in either tab. The player lowers it during slow frames and raises it as performance recovers.</p>\r
+    <p><strong>Fireworks</strong> \xB7 Shift+6 turns MilkDrop and Grand Backgrounds off and starts continuous Cinematic fireworks. Use Shift+1\u20135 to bring a background back.</p>\r
+    </div></details>\r
     <details><summary>Layer colours, morphs and audio response</summary><div><p>Select a layer with 1\u20135, then choose its shader, colours, speed and density. Each layer can hold its look or switch on a timer or beats. Random colours and morphs vary independently. Bass, mid and treble weights control how strongly the music drives the result. Right-click the background for the nested settings menu.</p></div></details>\r
     <details><summary>Render resolution and slower devices</summary><div><p>The render resolution dropdown fits the screen's aspect ratio within your selected size, from 320 \xD7 240 upward. The page and player retain their full size. Lower resolutions soften the image and reduce GPU work. The performance guard can reduce layer count and firework intensity when the frame rate stays low.</p></div></details>\r
     <p><a href="detailed-config-guide.html#visualizations">Read the full visualization and configuration guide</a> \xB7 <a href="workbench.html">Test player settings in the workbench</a></p>\r
@@ -1474,6 +1490,28 @@
       const tabs = document2.querySelectorAll('.tabs button[aria-controls]:not(#more):not([data-visualization-configure]):not([aria-controls="playlistPanel"]):not([aria-controls="lyrics"]):not([aria-controls="library"]):not([aria-controls="appearance"])');
       const items = window2.grandMusicPlayerOptions.playlist.map((track) => ({ ...track, file: { name: track.name || new URL(track.url).pathname.split("/").pop() || "Track" }, timedText: track.lyrics }));
       let current = 0;
+      let shuffled = false, history = [], remaining = [];
+      const shuffleButton = get("shuffle");
+      function syncShuffle() {
+        const available = new Set(items);
+        history = history.filter((item) => available.has(item));
+        remaining = remaining.filter((item) => available.has(item));
+        available.delete(items[current]);
+        for (const item of history) available.delete(item);
+        for (const item of remaining) available.delete(item);
+        for (const item of available) {
+          const index = Math.floor(Math.random() * (remaining.length + 1));
+          remaining.splice(index, 0, item);
+        }
+      }
+      shuffleButton.onclick = () => {
+        shuffled = !shuffled;
+        history = [];
+        remaining = [];
+        shuffleButton.setAttribute("aria-pressed", String(shuffled));
+        if (shuffled) syncShuffle();
+        document2.dispatchEvent(new Event("playerqueuechange"));
+      };
       let adding = false;
       const coverPicker = document2.createElement("input");
       coverPicker.type = "file";
@@ -1599,7 +1637,12 @@
           };
           menu.append(control);
         }
-        action("Play next", () => move(item, current + 1), index === current || index === current + 1);
+        action("Play next", () => {
+          if (shuffled) {
+            remaining = [item, ...remaining.filter((entry) => entry !== item)];
+            document2.dispatchEvent(new Event("playerqueuechange"));
+          } else move(item, current + 1);
+        }, index === current || (shuffled ? remaining[0] === item : index === current + 1));
         action("Update cover art", () => updateCover(item));
         action("Reset cover art", () => resetCover(item));
         action("View lyrics", () => {
@@ -1634,6 +1677,7 @@
         menu.querySelector("button:enabled").focus({ preventScroll: true });
       }
       function render() {
+        if (shuffled) syncShuffle();
         menu.hidePopover();
         dragging = null;
         get("total").textContent = items.length;
@@ -1689,7 +1733,11 @@
         const row = list.children[index];
         if (row) list.scrollTop = row.offsetTop - list.clientHeight / 3;
       }
-      function start(index, autoplay = true) {
+      function start(index, autoplay = true, backwards = false) {
+        if (shuffled && index !== current) {
+          if (!backwards && items[current]) history.push(items[current]);
+          remaining = remaining.filter((item2) => item2 !== items[index]);
+        }
         current = index;
         const item = items[current];
         render();
@@ -1786,11 +1834,21 @@
           start(items.length - 1);
           switchPanel("queue");
         },
+        get hasNext() {
+          return shuffled ? remaining.length > 0 : current + 1 < items.length;
+        },
+        get hasPrevious() {
+          return shuffled ? history.length > 0 : current > 0;
+        },
         next(autoplay = true) {
-          if (current + 1 < items.length) start(current + 1, autoplay);
+          if (!this.hasNext) return;
+          start(shuffled ? items.indexOf(remaining[0]) : current + 1, autoplay);
         },
         previous(autoplay = true) {
-          if (current > 0) start(current - 1, autoplay);
+          if (!this.hasPrevious) return;
+          if (!shuffled) return start(current - 1, autoplay);
+          remaining.unshift(items[current]);
+          start(items.indexOf(history.pop()), autoplay, true);
         }
       };
     }
@@ -3281,9 +3339,12 @@
 <div class="visualization-tabs" role="tablist" aria-label="Visualization settings">
 <button id="backgroundTab" type="button" role="tab" aria-selected="true" aria-controls="backgroundSettings">Backgrounds</button>
 <button id="fireworksTab" type="button" role="tab" aria-selected="false" aria-controls="fireworkSettings" tabindex="-1">Fireworks</button>
+<button id="milkdropTab" type="button" role="tab" aria-selected="false" aria-controls="milkdropSettings" tabindex="-1">MilkDrop</button>
 </div>
 <section id="visuals" aria-label="Visualization controls"><div class="effects">
 <section id="backgroundSettings" role="tabpanel" aria-labelledby="backgroundTab">
+<label>Audio engine<select id="backgroundAudioEngine"><option value="auto">Auto \xB7 share MilkDrop when mixed</option><option value="player">Player \xB7 smooth response</option><option value="milkdrop">MilkDrop \xB7 shared accents</option></select></label>
+<output id="audioEngineStatus" aria-live="polite"></output>
 <label>Render resolution<select id="backgroundResolution"><option value="auto">Auto / native resolution</option><option value="320x240">320 \xD7 240 \xB7 fit screen ratio</option><option value="640x480">640 \xD7 480 \xB7 fit screen ratio</option><option value="800x600">800 \xD7 600 \xB7 fit screen ratio</option><option value="1024x768">1024 \xD7 768 \xB7 fit screen ratio</option><option value="1280x720">1280 \xD7 720 \xB7 fit screen ratio</option><option value="1600x900">1600 \xD7 900 \xB7 fit screen ratio</option><option value="1920x1080">1920 \xD7 1080 \xB7 fit screen ratio</option></select></label>
 <output id="renderResolutionInfo" aria-live="polite"></output>
 <label><a href="https://travisjmac.github.io/grand-backgrounds-js/" target="_blank" rel="noopener noreferrer">Grand Backgrounds JS \u2197</a>
@@ -3318,13 +3379,32 @@
               <label id="layerBeatsLabel">Beats<input id="layerBeats" type="number" min="1" max="64" value="8" disabled></label>
             </div>
             <output id="layerSchedule"></output>
-            <p class="layer-instructions">1\u20135 selects a layer \xB7 Shift + 1\u20135 sets the layer count.<br>[ / ] changes the selected shader \xB7 ? opens all shortcuts.</p>
+            <p class="layer-instructions">1\u20135 selects a layer \xB7 Shift + 1\u20136 presets<br>[ / ] changes the selected shader \xB7 ? opens all shortcuts.</p>
           </div>
           <div class="mix">
             <label>Bass <output>60</output><input type="range" id="bass" value="60" aria-label="Bass response"></label>
             <label>Mid <output>30</output><input type="range" id="mid" value="30" aria-label="Mid response"></label>
             <label>Treble <output>20</output><input type="range" id="treble" value="20" aria-label="Treble response"></label>
           </div>
+</section>
+<section id="milkdropSettings" role="tabpanel" aria-labelledby="milkdropTab" hidden>
+<label>Render resolution<select id="milkResolution"></select></label>
+<output id="milkPixels"></output>
+<p>The selected resolution is the maximum. MilkDrop reduces it automatically when FPS drops and restores it gradually.</p>
+<label>Mix<select id="milkMix"><option value="solo">MilkDrop only \xB7 Shift+1</option><option value="blend">MilkDrop 10s / one background 10s \xB7 Shift+2</option><option value="cycle">MilkDrop 12s / two backgrounds 8s \xB7 Shift+3</option></select></label>
+<label>MilkDrop preset<select id="milkPreset" disabled></select></label>
+<div class="visualization-actions"><button type="button" id="milkRandom" disabled>Random preset</button><button type="button" id="milkStop" disabled>Stop MilkDrop</button></div>
+<label>Change presets<select id="milkMode"><option value="manual">Manually</option><option value="timer">On a timer</option><option value="beat">On the beat</option></select></label>
+<div class="choices">
+<label hidden id="milkSecondsLabel">Seconds between changes<input type="number" id="milkSeconds" min="1" max="600" value="20"></label>
+<label hidden id="milkBeatsLabel">Beats between changes<input type="number" id="milkBeats" min="1" max="128" value="8"></label>
+<label>Morph duration (seconds)<input type="number" id="milkMorph" min="0" max="30" step=".1" value="2"></label>
+<label>Preset order<select id="milkOrder"><option value="random">Random</option><option value="next">In sequence</option></select></label>
+</div>
+<p id="milkStatus" role="status"></p>
+<button id="milkRetry" type="button" hidden>Retry MilkDrop</button>
+<p>Shift+2 switches every 10 seconds. Shift+3 shows MilkDrop for 12 seconds and two backgrounds for 8 seconds. Each swap fades for one second, then holds at full brightness. Firework lyrics stay on top. Select a background to switch back.</p>
+<p><a href="https://github.com/jberg/butterchurn" target="_blank" rel="noopener">Butterchurn by Jordan Berg</a> \xB7 WebGL 2 \xB7 <a href="https://github.com/jberg/butterchurn-presets" target="_blank" rel="noopener">Preset pack</a></p>
 </section>
 <section id="fireworkSettings" role="tabpanel" aria-labelledby="fireworksTab" hidden>
 <label>Lyric rendering<select id="lyricRendering"><option value="dissolve">Dissolving firework lyrics</option><option value="standard">Standard lyrics</option><option value="off">Lyrics off</option></select></label>
@@ -3337,6 +3417,7 @@
                 <option value="beat">Beat Drop</option>
                 <option value="show">The Real Show</option>
                 <option value="crazy">Crazy</option>
+                <option value="insane">Insane \xB7 Shift+6</option>
               </select>
             </label>          <div id="tweaks">
             <div class="choices">
@@ -3344,7 +3425,7 @@
               <label>Firework shape<select id="shell"><option value="mixed">Mixed</option></select></label>
               <label>Timing<select id="bursts">
                 <option value="none">Off</option><option value="auto" selected>Follow song</option>
-                <option value="1">Every beat</option><option value="2">Every 2 beats</option>
+                <option value="barrage">Continuous barrage</option><option value="1">Every beat</option><option value="2">Every 2 beats</option>
                 <option value="4">Every 4 beats</option><option value="8">Every 8 beats</option>
                 <option value="timer">Every 8 seconds</option>
               </select></label>
@@ -3369,15 +3450,19 @@
       if (!document2.getElementById("visualizationHud")) {
         const hud = document2.createElement("div");
         hud.id = "visualizationHud";
-        hud.innerHTML = '<output id="layerStatus" aria-live="polite">Backgrounds off</output><div class="layer-picker" role="group" aria-label="Select visualizer background layer"></div><p>1\u20135 select \xB7 Shift + 1\u20135 layer count<br>[ / ] shader \xB7 ? help</p><output id="layerFeedback" aria-live="polite"></output><span id="fpsStatus"></span>';
+        hud.innerHTML = '<output id="layerStatus" aria-live="polite">Backgrounds off</output><div class="layer-picker" role="group" aria-label="Select visualizer background layer"></div><p>1\u20135 select \xB7 Shift + 1\u20136 presets<br>[ / ] shader \xB7 ? help</p><output id="layerFeedback" aria-live="polite"></output><span id="fpsStatus"></span>';
         document2.getElementById("effectsWindow").append(hud);
       }
-      const dialog = document2.getElementById("visualizationSettings"), tabs = [document2.getElementById("backgroundTab"), document2.getElementById("fireworksTab")];
+      const dialog = document2.getElementById("visualizationSettings"), sections = ["backgrounds", "fireworks", "milkdrop"], tabs = sections.map((key) => document2.getElementById(key === "backgrounds" ? "backgroundTab" : key + "Tab"));
       let selected = "backgrounds", opener, drag;
       function select(section) {
-        selected = section === "fireworks" ? "fireworks" : "backgrounds";
+        selected = sections.includes(section) ? section : "backgrounds";
+        document2.getElementById("nextVisualization").parentElement.hidden = selected === "milkdrop";
+        document2.getElementById("preview").hidden = selected === "milkdrop";
+        if (selected === "milkdrop") window2.grandPlayerEffects?.milkdrop?.start();
+        else window2.grandPlayerEffects?.milkdrop?.cancelLoad();
         tabs.forEach((tab, index) => {
-          const on = index === 1 === (selected === "fireworks");
+          const on = sections[index] === selected;
           tab.setAttribute("aria-selected", String(on));
           tab.tabIndex = on ? 0 : -1;
           document2.getElementById(tab.getAttribute("aria-controls")).hidden = !on;
@@ -3390,7 +3475,7 @@
           dialog.show();
         }
         clamp();
-        tabs[selected === "fireworks" ? 1 : 0].focus({ preventScroll: true });
+        tabs[sections.indexOf(selected)].focus({ preventScroll: true });
       }
       function close() {
         if (!dialog.open) return false;
@@ -3398,12 +3483,12 @@
         return true;
       }
       tabs.forEach((tab, index) => {
-        tab.onclick = () => select(index ? "fireworks" : "backgrounds");
+        tab.onclick = () => select(sections[index]);
         tab.onkeydown = (event) => {
           if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
             event.preventDefault();
-            const next = event.key === "Home" ? 0 : event.key === "End" ? 1 : 1 - index;
-            select(next ? "fireworks" : "backgrounds");
+            const next = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : (index + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+            select(sections[next]);
             tabs[next].focus();
           }
         };
@@ -3686,6 +3771,292 @@
       } };
     }
     ;
+    const milkLibraries = /* @__PURE__ */ new Map();
+    function loadMilkLibrary(file2, globalName, hash) {
+      const page = window2.document.defaultView.document;
+      if (page.defaultView[globalName]) return Promise.resolve();
+      if (!milkLibraries.has(file2)) milkLibraries.set(file2, new Promise((resolve, reject) => {
+        const script = page.createElement("script");
+        script.src = "https://cdn.jsdelivr.net/npm/" + file2;
+        script.crossOrigin = "anonymous";
+        script.integrity = "sha384-" + hash;
+        script.onload = () => page.defaultView[globalName] ? resolve() : script.onerror();
+        script.onerror = () => {
+          milkLibraries.delete(file2);
+          script.remove();
+          reject(new Error("Could not load " + globalName + " from jsDelivr. Check your connection and retry."));
+        };
+        page.head.append(script);
+      }));
+      return milkLibraries.get(file2);
+    }
+    function setupMilkDrop(player2, sky, activate, controls, shareAudio) {
+      const media = player2.audio, stage = sky.parentElement;
+      const preset = byId("milkPreset"), mode = byId("milkMode"), status = byId("milkStatus");
+      const resolution = byId("milkResolution"), original = byId("backgroundResolution");
+      resolution.replaceChildren(...Array.from(original.options, (option) => option.cloneNode(true)));
+      resolution.value = original.value;
+      const number = (id) => {
+        const field = byId(id);
+        const value = Number(field.value || field.defaultValue);
+        return Math.min(Number(field.max), Math.max(Number(field.min), value));
+      };
+      let running = false, loading = false, disposed = false, token = 0, engine, canvas2, node, bank, names = [];
+      let frame2 = 0, unsubscribe, beats = 0, blendUntil = 0, elapsed = 0, lastTime = 0;
+      let scale = 1, signature = "", sampleStart = 0, frames = 0, slow = 0, recovery = 0, holdUntil = 0;
+      const output = byId("milkPixels");
+      const observer = new ResizeObserver(() => {
+        resize();
+        if (stage.clientWidth) resume();
+      });
+      function resize() {
+        resolution.value = original.value;
+        if (!canvas2) return;
+        const rect = stage.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const size = backgroundRenderSize(resolution.value, rect.width, rect.height);
+        const width = Math.max(1, Math.round(size.width * scale)), height = Math.max(1, Math.round(size.height * scale));
+        const key = width + "x" + height;
+        if (signature === key) return;
+        signature = key;
+        canvas2.width = width;
+        canvas2.height = height;
+        engine?.setRendererSize(width, height, { pixelRatio: 1 });
+        output.textContent = width + " \xD7 " + height + (scale < 1 ? " \xB7 FPS protection " + Math.round(scale * 100) + "%" : " \xB7 Full selected resolution");
+      }
+      function resetQuality() {
+        scale = 1;
+        sampleStart = frames = slow = recovery = holdUntil = 0;
+        resize();
+      }
+      resolution.onchange = () => {
+        original.value = resolution.value;
+        original.dispatchEvent(new Event("change"));
+      };
+      original.addEventListener("change", resetQuality);
+      function measure(now) {
+        if (!sampleStart) {
+          sampleStart = now;
+          return;
+        }
+        frames++;
+        const blending = now < blendUntil;
+        const span = now - sampleStart;
+        if (span < (blending ? 350 : 1e3)) return;
+        const fps = frames * 1e3 / span;
+        frames = 0;
+        sampleStart = now;
+        output.textContent = canvas2.width + " \xD7 " + canvas2.height + " \xB7 " + Math.round(fps) + " FPS" + (scale < 1 ? " \xB7 FPS protection " + Math.round(scale * 100) + "%" : "");
+        slow = fps < (blending ? 34 : 27) ? slow + 1 : 0;
+        recovery = !blending && fps >= 48 ? recovery + 1 : 0;
+        if (now >= holdUntil && slow >= (blending ? 1 : 2) && scale > 0.25) {
+          scale = Math.max(0.25, scale * (blending ? 0.65 : 0.8));
+          holdUntil = now + 1800;
+          slow = recovery = 0;
+          resize();
+        } else if (now >= holdUntil && recovery >= 8 && scale < 1) {
+          scale = Math.min(1, scale + 0.1);
+          recovery = 0;
+          resize();
+        }
+      }
+      function switchPreset(index, instant = false) {
+        if (!engine || !names.length) return;
+        const now = performance.now(), duration = instant ? 0 : number("milkMorph");
+        try {
+          engine.loadPreset(bank[names[index]], duration);
+        } catch (error) {
+          if (!running) throw error;
+          fail(error);
+          return;
+        }
+        preset.selectedIndex = index;
+        blendUntil = now + duration * 1e3;
+        beats = elapsed = 0;
+        status.textContent = names[index] + (media.paused ? " \xB7 Press Play for audio response." : "");
+        document2.dispatchEvent(new Event("milkdropchange"));
+      }
+      function next(random = byId("milkOrder").value === "random") {
+        if (!running || names.length < 2) return;
+        const step = random ? 1 + Math.floor(Math.random() * (names.length - 1)) : 1;
+        switchPreset((preset.selectedIndex + step) % names.length);
+      }
+      function schedule() {
+        beats = elapsed = 0;
+        byId("milkSecondsLabel").hidden = mode.value !== "timer";
+        byId("milkBeatsLabel").hidden = mode.value !== "beat";
+        unsubscribe?.();
+        unsubscribe = null;
+        if (running && mode.value === "beat") unsubscribe = player2.onBeat(() => {
+          if (media.paused || media.seeking || document2.hidden) return;
+          if (++beats >= number("milkBeats") && performance.now() >= blendUntil) next();
+        });
+      }
+      const mixSelect = byId("milkMix");
+      let mixTime = 0;
+      function applyMix(background) {
+        mixTime = 0;
+        if (!activate(mixSelect.value, background)) mixSelect.value = "solo";
+        canvas2.style.transition = mixSelect.value === "solo" ? "none" : "opacity 1s ease-in-out";
+        canvas2.style.opacity = "1";
+      }
+      function render(now) {
+        frame2 = 0;
+        if (!running || document2.hidden || !stage.clientWidth) {
+          lastTime = sampleStart = frames = 0;
+          return;
+        }
+        try {
+          if (lastTime && !media.paused && !media.seeking) {
+            const delta = (now - lastTime) / 1e3;
+            elapsed += delta;
+            if (mixSelect.value !== "solo") {
+              mixTime = (mixTime + delta) % 20;
+              const milkSeconds = mixSelect.value === "cycle" ? 12 : 10;
+              const opacity = mixTime < milkSeconds ? "1" : "0";
+              if (canvas2.style.opacity !== opacity) {
+                canvas2.style.opacity = opacity;
+                blendUntil = Math.max(blendUntil, now + 1e3);
+              }
+            }
+          }
+          lastTime = now;
+          if (mode.value === "timer" && elapsed >= number("milkSeconds") && now >= blendUntil) next();
+          engine.render();
+          if (mixSelect.value !== "solo" && !media.paused && !media.seeking) {
+            shareAudio(engine.renderer?.audioLevels, engine.audio);
+          }
+          measure(now);
+          frame2 = requestAnimationFrame(render);
+        } catch (error) {
+          fail(error);
+        }
+      }
+      function resume() {
+        lastTime = sampleStart = frames = 0;
+        if (running && !frame2 && !document2.hidden) frame2 = requestAnimationFrame(render);
+      }
+      function stop() {
+        token++;
+        loading = false;
+        running = false;
+        cancelAnimationFrame(frame2);
+        frame2 = 0;
+        unsubscribe?.();
+        unsubscribe = null;
+        observer.disconnect();
+        if (engine && node) engine.disconnectAudio(node);
+        engine = node = null;
+        canvas2?.getContext("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext();
+        canvas2?.remove();
+        canvas2 = null;
+        signature = "";
+        preset.disabled = byId("milkRandom").disabled = byId("milkStop").disabled = true;
+        byId("milkRetry").hidden = false;
+        byId("milkRetry").textContent = "Start MilkDrop";
+        status.textContent = "MilkDrop off";
+        if (!disposed) document2.dispatchEvent(new Event("milkdropchange"));
+        output.textContent = "";
+      }
+      function fail(error) {
+        stop();
+        controls();
+        status.textContent = error.message;
+        byId("milkRetry").textContent = "Retry MilkDrop";
+      }
+      async function start(selection2, initialPreset, background) {
+        if (disposed) return;
+        if (typeof selection2 === "string") mixSelect.value = selection2;
+        if (running) {
+          if (typeof selection2 === "string") applyMix();
+          return;
+        }
+        if (loading) return;
+        const request = ++token;
+        loading = true;
+        byId("milkRetry").hidden = true;
+        byId("milkStop").disabled = false;
+        status.textContent = "Loading Butterchurn and presets\u2026";
+        try {
+          await Promise.all([
+            loadMilkLibrary("butterchurn@2.6.7/lib/butterchurn.min.js", "butterchurn", "UFJaCfaF0GgY3A7CbM6QI84I2k70zdNFGZbjyG5u/0O45ZQ5anDTzZNNWlCMSJq5"),
+            loadMilkLibrary("butterchurn-presets@2.4.7/lib/butterchurnPresets.min.js", "butterchurnPresets", "uq6Hlgqutu/LNpq0SfYtLrftx2ck92d4pFaTwYfCNqQiPZHaqi9aZRQU+u+80/k9")
+          ]);
+          if (request !== token) return;
+          const globals = document2.defaultView;
+          const library = globals.butterchurn.default || globals.butterchurn;
+          bank = globals.butterchurnPresets.getPresets();
+          names = Object.keys(bank).sort();
+          if (!names.length) throw new Error("No MilkDrop presets available.");
+          const previous = initialPreset || preset.value;
+          preset.replaceChildren(...names.map((name) => new Option(name, name)));
+          if (names.includes(previous)) preset.value = previous;
+          canvas2 = document2.createElement("canvas");
+          canvas2.id = "milkCanvas";
+          canvas2.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none";
+          if (!canvas2.getContext("webgl2")) throw new Error("MilkDrop requires WebGL 2. Choose a different background.");
+          node = player2.getAnalyser();
+          if (!node) throw new Error("MilkDrop needs Web Audio.");
+          stage.append(canvas2);
+          engine = library.createVisualizer(node.context, canvas2, { width: 640, height: 360, pixelRatio: 1 });
+          engine.connectAudio(node);
+          switchPreset(preset.selectedIndex, true);
+          running = true;
+          loading = false;
+          preset.disabled = byId("milkRandom").disabled = false;
+          applyMix(background);
+          if (!running) return;
+          resetQuality();
+          observer.observe(stage);
+          schedule();
+          resume();
+        } catch (error) {
+          if (request === token) fail(error);
+        }
+      }
+      preset.onchange = () => switchPreset(preset.selectedIndex);
+      byId("milkRandom").onclick = () => next(true);
+      mixSelect.onchange = () => start(mixSelect.value);
+      mode.onchange = schedule;
+      byId("milkRetry").onclick = () => start();
+      byId("milkStop").onclick = () => {
+        stop();
+        controls();
+      };
+      document2.addEventListener("visibilitychange", resume);
+      media.addEventListener("playing", updateStatus);
+      media.addEventListener("pause", updateStatus);
+      function updateStatus() {
+        if (running) status.textContent = preset.value + (media.paused ? " \xB7 Press Play for audio response." : "");
+      }
+      document2.addEventListener("effectschange", resume);
+      return {
+        start,
+        resize: resetQuality,
+        get active() {
+          return running;
+        },
+        get levels() {
+          return running && mixSelect.value !== "solo" ? engine.renderer?.audioLevels : null;
+        },
+        cancelLoad() {
+          if (loading) stop();
+        },
+        stop() {
+          if (running || loading) stop();
+        },
+        destroy() {
+          disposed = true;
+          stop();
+          media.removeEventListener("playing", updateStatus);
+          media.removeEventListener("pause", updateStatus);
+          document2.removeEventListener("visibilitychange", resume);
+          document2.removeEventListener("effectschange", resume);
+          original.removeEventListener("change", resetQuality);
+        }
+      };
+    }
+    ;
     const PLAYER_BACKGROUND_LOOKS = {
       waves: { name: "Waves", effect: "liquid-silk", palette: "ocean", speed: 20, scale: 32, density: 55, distortion: 28, brightness: 55 },
       nebula: { name: "Nebula", effect: "ink-drop", palette: "custom", colors: ["#00ffa3", "#00c2ff", "#7a5cff"], speed: 12, scale: 62, density: 64, distortion: 68, brightness: 63 },
@@ -3864,6 +4235,7 @@
           storage.setItem("grand-player-background-resolution", renderResolution.value);
         } catch {
         }
+        milkdrop?.resize();
         scene?.set({ quality: renderQuality() });
         scene?.resize();
         renderInfo();
@@ -3907,6 +4279,7 @@
         slow: { style: "classic", type: "weeping_willow", interval: "timer", size: 210, amount: 1, text: "off", gap: 24, description: "A long willow every eight seconds." },
         beat: { style: "bold", type: "diamond_ring", interval: 1, size: 170, amount: 1, text: "lyrics", gap: 8, description: "Rings on bass hits and lyric accents." },
         show: { style: "spectacle", type: "mixed", interval: 2, size: 240, amount: 2, text: "both", gap: 16, description: "Paired shells with a title and lyric accents." },
+        insane: { style: "cinematic", type: "mixed", interval: "barrage", size: 360, amount: 5, text: "both", gap: "every", description: "Fireworks only \xB7 Grand Finale, continuous five-shell cinematic volleys, title and lyrics on every line." },
         crazy: { style: "mixed", type: "mixed", interval: 1, size: 320, amount: 4, text: "both", gap: 8, description: "Four big bursts per hit and frequent words." }
       };
       const visualizationLooks = ["cool", "mild", "medium", "hot", "insane"];
@@ -3958,9 +4331,21 @@
         layerShader.append(group);
       }
       preset.disabled = !window2.GrandFireworks;
+      const audioEngine = byId("backgroundAudioEngine");
+      const meterStatus = byId("audioEngineStatus");
+      function sharedLevels() {
+        return audioEngine?.value !== "player" && milkdrop?.levels;
+      }
+      if (audioEngine) audioEngine.onchange = () => {
+        resetResponse();
+        syncMeter();
+      };
       let liveMeter = false;
       function syncMeter() {
-        const needed = !!(scene && typeof analyser2?.getByteFrequencyData === "function" && !sky.hidden && !previewTimer && !media.paused && !media.seeking && scene.needsDetailedAudio);
+        if (meterStatus) {
+          meterStatus.textContent = sharedLevels() ? "Following MilkDrop bass, mids and treble." : audioEngine.value === "milkdrop" ? "Using player audio until you select a MilkDrop mix." : "Using player audio.";
+        }
+        const needed = !!(scene && typeof analyser2?.getByteFrequencyData === "function" && !sky.hidden && !previewTimer && !media.paused && !media.seeking && scene.needsDetailedAudio && !sharedLevels());
         if (needed === liveMeter) return;
         if (needed) scene.connectAudio(analyser2);
         else scene.setAudio(response);
@@ -3999,7 +4384,8 @@
         }
         return values;
       }
-      function configureBackground(config) {
+      function configureBackground(config, mixingMilk = false) {
+        if (!mixingMilk) milkdrop?.stop();
         if (qualityLevel) {
           let available = layerLimit();
           config = { ...config, quality: qualityLevel === 1 ? 65 : 50, groups: (config.groups || []).map((group) => {
@@ -4043,7 +4429,7 @@
           button2.disabled = index >= count;
           button2.setAttribute("aria-pressed", String(index < count && index === selectedLayer));
           button2.setAttribute("aria-label", "Layer " + (index + 1) + (index < count ? " \xB7 " + layers[index].effect : " \xB7 inactive"));
-          button2.title = index < count ? "Select layer " + (index + 1) : "Shift + " + (index + 1) + " sets the number of layers";
+          button2.title = index < count ? "Select layer " + (index + 1) : "Enable this layer via Random + Morph";
         }
         const layer = layers[selectedLayer];
         if (layerShader) {
@@ -4090,7 +4476,7 @@
       function selectLayer(number) {
         const layers = activeLayers();
         if (number > layers.length) {
-          layerMessage("Layer " + number + " is inactive. Shift + " + number + " sets " + number + " backgrounds" + (number > layerLimit() ? " (currently capped at 2 for performance)." : "."));
+          layerMessage("Layer " + number + " is inactive. Use Random + Morph to enable more layers" + (number > layerLimit() ? " (currently capped at 2 for performance)." : "."));
           return;
         }
         selectedLayer = number - 1;
@@ -4192,7 +4578,8 @@
         performanceSampler.reset();
         refreshPerformance();
       }
-      function changeHeat() {
+      function changeHeat(mixingMilk = false) {
+        if (!mixingMilk) milkdrop?.stop();
         if (Object.hasOwn(randomPresetCounts, heat.value)) {
           const selected = heat.value;
           randomLayers(randomPresetCounts[selected]);
@@ -4265,7 +4652,7 @@
             return group;
           });
           try {
-            configureBackground({ ...mix(), groups });
+            configureBackground({ ...mix(), groups }, mixingMilk);
           } catch (error) {
             console.warn("Background unavailable", error);
             heat.value = "off";
@@ -4299,7 +4686,7 @@
         }
         gap.disabled = !active2 || !["both", "lyrics"].includes(captions.value);
         gap.closest("label").hidden = active2 && ["both", "lyrics"].includes(captions.value);
-        const off2 = !active2 && heat.value === "off";
+        const off2 = !active2 && heat.value === "off" && !milkdrop?.active;
         const toggle = byId("effectsToggle");
         if (toggle) {
           toggle.setAttribute("aria-pressed", String(!off2));
@@ -4308,12 +4695,13 @@
         const finale = byId("grandFinale");
         if (finale) finale.disabled = !active2 || typeof show?.launchFinale !== "function" || performance.now() < finaleReadyAt;
         syncLayerControls();
-        preview.disabled = off2 || lyricsOnly && !media.paused;
+        preview.disabled = milkdrop?.active || off2 || lyricsOnly && !media.paused;
         full.disabled = false;
         stage.hidden = off2;
         view.hidden = off2;
         byId("largeSpectrum").hidden = true;
         note.textContent = [
+          milkdrop?.active && "MilkDrop",
           heat.disabled ? "Backgrounds unavailable." : heat.value !== "off" && heat.selectedOptions[0].text,
           preset.disabled ? "Fireworks unavailable." : active2 && (lyricsOnly && gap.value !== "every" ? "Lyrics only \xB7 " + gap.selectedOptions[0].text : shows[preset.value].description),
           off2 && "Choose a background or fireworks show to open the effects window."
@@ -4339,7 +4727,7 @@
         hits = 0;
         seekShow();
         lastBurst = -Infinity;
-        nextBurst = media.currentTime + (bursts.value === "auto" ? 0.25 : 8);
+        nextBurst = media.currentTime + (bursts.value === "barrage" ? 0 : bursts.value === "auto" ? 0.25 : 8);
         lastCue = null;
         nextLineAtTop = true;
         nextLyric = player2.audio.currentTime + Number(gap.value);
@@ -4347,6 +4735,11 @@
       function changeShow() {
         stopPreview();
         const settings = shows[preset.value];
+        const insane = preset.value === "insane";
+        if (insane) {
+          heat.value = "off";
+          changeHeat();
+        }
         show?.clear();
         sparks.hidden = !settings;
         if (settings) {
@@ -4379,6 +4772,10 @@
         if (bursts.value === "auto" && preset.value !== "off") prepareShow();
         resetClock();
         controls();
+        if (insane && !sparks.hidden) {
+          if (grandFinale && !grandFinale.disabled) grandFinale.click();
+          else burst(1);
+        }
       }
       heat.onchange = () => backgrounds.has(heat.value) ? setLayerShader(backgrounds.get(heat.value)) : changeHeat();
       preset.onchange = changeShow;
@@ -4406,13 +4803,14 @@
       const effectsToggle = byId("effectsToggle");
       let rememberedEffects = { background: "cool", fireworks: "lyrics" };
       if (effectsToggle) effectsToggle.onclick = () => {
-        if (heat.value !== "off" || preset.value !== "off") {
-          rememberedEffects = { background: heat.value, fireworks: preset.value };
+        if (milkdrop?.active || heat.value !== "off" || preset.value !== "off") {
+          rememberedEffects = { background: heat.value, fireworks: preset.value, milk: milkdrop?.active };
           off();
         } else {
           heat.value = rememberedEffects.background;
           preset.value = rememberedEffects.fireworks;
-          changeHeat();
+          if (rememberedEffects.milk) milkdrop.start();
+          else changeHeat();
           changeShow();
         }
       };
@@ -4420,10 +4818,17 @@
       const grandFinale = byId("grandFinale");
       if (grandFinale) grandFinale.onclick = () => {
         if (!show || performance.now() < finaleReadyAt) return;
-        const budget = qualityLevel ? qualitySettings().show : { maxParticles: 8e3, maxRockets: 14 };
-        show.setOptions({ show: budget, finale: { type: "super-grand-finale", trails: qualityLevel === 2 ? 3 : qualityLevel ? 5 : 8, particleScale: qualityLevel ? 0.65 : 0.9 } });
+        const intense = preset.value === "insane" && qualityLevel === 0;
+        const budget = qualityLevel || intense ? qualitySettings().show : { maxParticles: 8e3, maxRockets: 14 };
+        const finale = {
+          type: "super-grand-finale",
+          trails: intense ? 20 : qualityLevel === 2 ? 3 : qualityLevel ? 5 : 8,
+          burstScale: intense ? 2 : 1,
+          particleScale: intense ? 2 : qualityLevel ? 0.65 : 0.9
+        };
+        show.setOptions({ show: budget, finale });
         show.launchFinale({ stopAfter: false, forceSuper: true });
-        document2.dispatchEvent(new CustomEvent("visualizationfinale", { detail: { show: budget, finale: { type: "super-grand-finale", trails: qualityLevel === 2 ? 3 : qualityLevel ? 5 : 8, particleScale: qualityLevel ? 0.65 : 0.9 } } }));
+        document2.dispatchEvent(new CustomEvent("visualizationfinale", { detail: { show: budget, finale } }));
         finaleReadyAt = performance.now() + 1e4;
         grandFinale.disabled = true;
         clearTimeout(finaleTimer);
@@ -4449,12 +4854,12 @@
       function randomize() {
         randomLayers();
       }
-      function randomLayers() {
+      function randomLayers(requested, withMilk = false) {
         if (heat.disabled) return;
-        layeredCount = Math.min(layerLimit(), Number.isFinite(arguments[0]) ? arguments[0] : activeLayers().length || 2);
+        layeredCount = Math.min(layerLimit(), Number.isFinite(requested) ? requested : activeLayers().length || 2);
         layeredMix = [];
         heat.value = "random-duo";
-        changeHeat();
+        changeHeat(withMilk);
         layerMessage("");
       }
       function setLayerCount(requested) {
@@ -4495,6 +4900,38 @@
       if (byId("randomVisualization")) byId("randomVisualization").onclick = randomize;
       if (byId("randomLayers")) byId("randomLayers").onclick = randomLayers;
       if (byId("cycleLayers")) byId("cycleLayers").onclick = cycleLayers;
+      function shortcutLook(key) {
+        if (key === 6) {
+          if (preset.disabled) return;
+          preset.value = "insane";
+          changeShow();
+          return;
+        }
+        if (key >= 4) randomLayers(key === 4 ? 2 : 4);
+        else milkdrop?.start(["solo", "blend", "cycle"][key - 1]);
+      }
+      const milkdrop = byId("milkdropTab") ? setupMilkDrop(player2, sky, (mode, background) => {
+        stopPreview();
+        if (mode !== "solo" && !heat.disabled) {
+          if (background) {
+            configureBackground(background, true);
+            heat.value = "custom";
+            controls();
+          } else randomLayers(mode === "cycle" ? 2 : 1, true);
+          if (!sky.hidden) {
+            syncMeter();
+            return true;
+          }
+        }
+        heat.value = "off";
+        sky.hidden = true;
+        scene?.pause();
+        syncMeter();
+        controls();
+      }, () => {
+        syncMeter();
+        controls();
+      }, shareMilkAudio) : null;
       heat.value = preset.value = "off";
       full.checked = false;
       changeShow();
@@ -4514,7 +4951,7 @@
         renderInfo();
         performanceSampler.reset();
         lastFps = void 0;
-        layerMessage("Full quality restored. Extra layers can be added with Shift + 1\u20135.");
+        layerMessage("Full quality restored. Use Random + Morph to add layers.");
         updatePerformanceStatus();
         controls();
       };
@@ -4533,10 +4970,11 @@
           const type = shape.value === "mixed" ? types[(offset + i) % types.length] : shape.value;
           const middle = i === 1 && amount === 3;
           const size = event ? extent * (amount === 1 ? 0.44 : middle ? 0.42 : 0.35) : Math.min(width * 0.32, height * 0.58, Number(radius.value) * (0.72 + 0.28 * strength) * (1 - i * 0.05));
+          const intense = bursts.value === "barrage" && !event;
           const options = {
-            radius: size,
+            radius: intense ? Math.min(width * 0.32, height * 0.58, Number(radius.value)) : size,
             type,
-            density: event?.accent ? 1.45 : amount > 2 ? 0.75 : 1.3,
+            density: intense && !qualityLevel ? 8 : intense || event?.accent ? 1.45 : amount > 2 ? 0.75 : 1.3,
             sound: false
           };
           if (event) {
@@ -4709,6 +5147,10 @@
             nextBurst = t + 2.5;
           }
         }
+        if (bursts.value === "barrage" && t >= nextBurst) {
+          burst(1);
+          nextBurst = t + [0.64, 0.96, 1.28][qualityLevel];
+        }
         if (bursts.value === "timer" && t >= nextBurst) {
           burst(0.9);
           nextBurst = t + 8;
@@ -4747,7 +5189,23 @@
         liveMeter = false;
         if (!previewTimer) scene?.setAudio(response);
       }
+      function shareMilkAudio(levels, audio2) {
+        if (!scene || sky.hidden || previewTimer || !levels || !sharedLevels()) return;
+        const percent = (value) => Math.max(0, Math.min(100, (value || 0) * 50));
+        const { bass, mid, treb, bass_att, mid_att, treb_att } = levels;
+        response.bass = percent(bass);
+        response.mid = percent(mid);
+        response.treble = percent(treb);
+        response.beat = percent(3 * Math.max(bass - bass_att, mid - mid_att, treb - treb_att));
+        response.level = percent(0.5 * bass_att + 0.3 * mid_att + 0.2 * treb_att);
+        if (scene.needsDetailedAudio && audio2?.freqArray?.length) {
+          const bins2 = audio2.freqArray;
+          const spectrum2 = Array.from({ length: 64 }, (_, i) => Math.min(100, bins2[Math.floor(i * bins2.length / 64)] * 100 / 255));
+          scene.setAudio({ ...response, spectrum: spectrum2 });
+        } else scene.setAudio(response);
+      }
       function driveBackground(bins2, now) {
+        if (sharedLevels()) return;
         if (!scene || sky.hidden || previewTimer || !edges) return;
         if (liveMeter || media.paused || media.seeking) return;
         const dt = previousFrame ? Math.min(0.1, (now - previousFrame) / 1e3) : 1 / 60;
@@ -4866,6 +5324,7 @@
         pulse();
       };
       function destroy() {
+        milkdrop?.destroy();
         contextMenu?.destroy();
         cancelAnimationFrame(performanceFrame);
         clearTimeout(finaleTimer);
@@ -4966,7 +5425,21 @@
           return { id, label, run, ...extra };
         }
         const branch = (id, label, items, extra = {}) => item(id, label, null, { items, ...extra });
-        const result = [];
+        const looks = [
+          "MilkDrop only",
+          "MilkDrop + 1 background \xB7 10s / 10s",
+          "MilkDrop + 2 backgrounds \xB7 12s / 8s",
+          "2 random backgrounds",
+          "4 random backgrounds",
+          "Insane \xB7 Cinematic fireworks only"
+        ];
+        const result = [branch("quick-looks", "Visualization presets", looks.map((label, index) => {
+          const key = index + 1;
+          return item("preset-" + key, label, () => shortcutLook(key), {
+            key: "Shift+" + key,
+            disabled: key === 6 ? preset.disabled : key >= 4 ? heat.disabled : !milkdrop
+          });
+        }))];
         for (let number = 1; number <= 5; number++) {
           const layer = activeLayers()[number - 1], settings = layer?.get() || {}, prefix = "layer-" + number;
           const patch = (key, value) => editLayer(number, key === "palette" ? paletteSettings(value) : { [key]: value });
@@ -5029,8 +5502,11 @@
         }, { key: "V" }));
         result.push(branch("configure", "Edit visualizations\u2026", [
           item("configure-backgrounds", "Backgrounds", () => window2.visualizationPanel?.open("backgrounds")),
-          item("configure-fireworks", "Fireworks", () => window2.visualizationPanel?.open("fireworks"))
+          item("configure-fireworks", "Fireworks", () => window2.visualizationPanel?.open("fireworks")),
+          item("configure-milkdrop", "MilkDrop", () => window2.visualizationPanel?.open("milkdrop"))
         ]));
+        if (byId("shortcuts")) result.push(item("keyboard-help", "Keyboard shortcuts", () => byId("shortcuts").click(), { key: "?" }));
+        if (byId("playerAbout")) result.push(item("player-about", "About Grand Music Player JS", () => byId("playerAbout").click()));
         return result;
       }
       function menuSnapshot() {
@@ -5086,6 +5562,8 @@
         };
       }
       return {
+        milkdrop,
+        shortcutLook,
         listen,
         driveBackground,
         stopPreview,
@@ -5132,7 +5610,7 @@
         windows = [];
         if (stopButton) stopButton.hidden = true;
       }
-      const allowedKey = (key) => [" ", "arrowleft", "arrowright", "arrowup", "arrowdown", "pageup", "pagedown", "p", "n", "m", "r", "v", "l", "[", "]", "/", "\\", "{", "}", "1", "2", "3", "4", "5", "!", "@", "#", "$", "%"].includes(key.toLowerCase());
+      const allowedKey = (key) => [" ", "arrowleft", "arrowright", "arrowup", "arrowdown", "pageup", "pagedown", "p", "n", "m", "r", "v", "l", "[", "]", "/", "\\", "{", "}", "1", "2", "3", "4", "5", "!", "@", "#", "$", "%", "^", "6"].includes(key.toLowerCase());
       function audioLevels() {
         if (!analyser2 || player2.audio.paused) return { bass: 0, mid: 0, treble: 0, level: 0, beat: 0 };
         analyser2.getByteFrequencyData(bins2);
@@ -5366,8 +5844,8 @@
     byId("previousTrack").onclick = () => queue.previous(!audio.paused);
     byId("nextTrack").onclick = () => queue.next(!audio.paused);
     function refreshTrackButtons() {
-      byId("previousTrack").disabled = queue.currentIndex <= 0;
-      byId("nextTrack").disabled = queue.currentIndex >= queue.entries.length - 1;
+      byId("previousTrack").disabled = !queue.hasPrevious;
+      byId("nextTrack").disabled = !queue.hasNext;
     }
     document2.addEventListener("playerqueuechange", refreshTrackButtons);
     refreshTrackButtons();
@@ -5551,6 +6029,7 @@
     byId("closeShortcuts").onclick = () => shortcutHelp.close();
     const toggleShortcutHelp = () => shortcutHelp.open ? shortcutHelp.close() : shortcutHelp.showModal();
     byId("shortcuts").onclick = toggleShortcutHelp;
+    if (byId("openMilkSettings")) byId("openMilkSettings").onclick = () => window2.visualizationPanel.open("milkdrop");
     let lastLyricPlacement = "bar";
     document2.addEventListener("keydown", (event) => {
       if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
@@ -5568,11 +6047,16 @@
       }
       if (document2.querySelector("dialog[open]")) return;
       if ((key === " " || key === "enter") && event.target.closest?.('button,a,[role="button"]')) return;
+      if (event.shiftKey && (event.code === "Digit6" || key === "6" || key === "^")) {
+        event.preventDefault();
+        if (!event.repeat) visuals.shortcutLook(6);
+        return;
+      }
       const layerKey = /^Digit[1-5]$/.test(event.code) ? Number(event.code.slice(-1)) : /^[1-5]$/.test(key) ? Number(key) : 0;
       if (layerKey) {
         event.preventDefault();
         if (!event.repeat) {
-          if (event.shiftKey) visuals.randomLayers(layerKey);
+          if (event.shiftKey) visuals.shortcutLook(layerKey);
           else visuals.selectLayer(layerKey);
         }
         return;
@@ -5750,7 +6234,7 @@
       });
       document2.addEventListener("keydown", (event) => {
         if (!event.defaultPrevented || event.target.closest?.("input,textarea,select,[contenteditable=true]") || !wasOn) return;
-        const layerKey = /^[1-5\[\]{}]$/.test(event.key) || event.shiftKey && /^Digit[1-5]$/.test(event.code);
+        const layerKey = /^[1-5\[\]{}]$/.test(event.key) || event.shiftKey && /^Digit[1-6]$/.test(event.code);
         if (layerKey) {
           shortcutUntil = Date.now() + 2500;
           clearTimeout(shortcutTimer);
@@ -5799,12 +6283,12 @@
       popover.addEventListener("toggle", () => appearanceButton.setAttribute("aria-expanded", String(popover.matches(":popover-open"))));
       const toolbar = window2.grandPlaylistPanel.panel.querySelector(".playlist-toolbar");
       toolbar.hidden = false;
-      for (const [id, label, text] of [["open", "Open files", "Open"], ["add", "Add tracks", "Add"], ["save", "Save track offline", "Save"], ["repeat", "Repeat track", "Repeat"]]) {
+      for (const [id, label, text] of [["open", "Open files", "Open"], ["add", "Add tracks", "Add"], ["save", "Save track offline", "Save"], ["repeat", "Repeat track", "Repeat"], ["shuffle", "Shuffle playlist", "Shuffle"]]) {
         const button = document2.getElementById(id);
         button.hidden = false;
         button.title = label;
         button.setAttribute("aria-label", label);
-        if (id !== "repeat") button.textContent = text;
+        if (!button.querySelector("svg")) button.textContent = text;
         toolbar.append(button);
       }
       const visual = document2.getElementById("effectsToggle");
@@ -6104,7 +6588,7 @@
       const flowMenu = document2.createElement("div");
       flowMenu.className = "appearance-menu";
       flowMenu.setAttribute("popover", "auto");
-      flowMenu.innerHTML = '<button type="button" data-flow-setting="appearance">Appearance</button><button type="button" data-flow-setting="lyrics">Lyrics</button><button type="button" data-flow-setting="saved">Saved tracks</button><button type="button" data-flow-setting="shortcuts">Keyboard shortcuts</button>';
+      flowMenu.innerHTML = '<button type="button" data-flow-setting="appearance">Appearance</button><button type="button" data-flow-setting="lyrics">Lyrics</button><button type="button" data-flow-setting="saved">Saved tracks</button><button type="button" data-flow-setting="shortcuts">Keyboard shortcuts</button><button type="button" data-flow-setting="about">About</button>';
       document2.body.append(flowMenu);
       for (const button of flowMenu.querySelectorAll("button")) button.onclick = () => {
         flowMenu.hidePopover();
@@ -6113,7 +6597,8 @@
           const panel2 = window2.grandPlayerPanels[action === "lyrics" ? "lyricsPanel" : "savedTracksPanel"];
           panel2.setDock("free");
           panel2.open();
-        } else document2.querySelector(action === "appearance" ? '[aria-controls="appearanceMenu"]' : "#shortcuts").click();
+        } else if (action === "about") document2.getElementById("playerAbout").click();
+        else document2.querySelector(action === "appearance" ? '[aria-controls="appearanceMenu"]' : "#shortcuts").click();
       };
       const menuButton = document2.createElement("button");
       menuButton.type = "button";
@@ -6196,14 +6681,15 @@
       });
       setupVisualizationMenu({ target: host, actions: () => [
         { label: audio.paused ? "Play" : "Pause", run: () => window2.grandCoverflowHost.choose(artworkIndex) },
-        { label: "Previous track", disabled: queue.currentIndex === 0, run: () => queue.previous(!audio.paused) },
-        { label: "Next track", disabled: queue.currentIndex >= queue.entries.length - 1, run: () => queue.next(!audio.paused) },
+        { label: "Previous track", disabled: !queue.hasPrevious, run: () => queue.previous(!audio.paused) },
+        { label: "Next track", disabled: !queue.hasNext, run: () => queue.next(!audio.paused) },
         ...options.controls?.playlist === false ? [] : [{ id: "flow-playlist", label: "Playlist", run: () => flowPopup2("playlistPanel") }],
         { id: "flow-lyrics", label: "Lyrics", run: () => flowPopup2("lyricsPanel") },
         ...options.controls?.settings === false ? [] : [{ id: "flow-settings", label: "Configure", items: () => [
           { label: "Appearance", run: flowAppearance2 },
           ...options.controls?.visualizations === false ? [] : [{ id: "flow-visualizations", label: "Visualization settings", run: () => window2.visualizationPanel.open() }],
           { label: "Keyboard shortcuts", run: () => document2.getElementById("shortcuts").click() },
+          { label: "About", run: () => document2.getElementById("playerAbout").click() },
           { label: "Player layout", items: allowed.map((value) => ({ label: names[value], checked: value === layout, run: () => setLayout(value) })) },
           { label: document2.getElementById("flow").classList.contains("mini-shelf") ? "3D Cover Flow" : "Mini Shelf", run: () => document2.getElementById("coverStyle").click() }
         ] }],
@@ -6299,10 +6785,12 @@
   }
   function createContentBackdrop({ root, target, opacity = 0.8, doc = document }) {
     const view = doc.defaultView, auto = target === "auto", amount = Number(opacity), alpha = Math.max(0, Math.min(1, Number.isFinite(amount) ? amount : 0.8));
-    let selected = null, reason = "disabled", saved = null, applied = null, frame = 0, destroyed = false;
+    let selected = null, reason = "disabled", saved = null, applied = null, frame = 0, timer = 0, searched = 0, stale = true, wasActive = false, destroyed = false;
+    const isActive = () => root.classList.contains("visualizations-on") && root.dataset.visualizationPlacement === "background";
     function restore() {
       if (selected && saved && selected.style.getPropertyValue("background-color") === applied && selected.style.getPropertyPriority("background-color") === "important") {
         if (saved.value) selected.style.setProperty("background-color", saved.value, saved.priority);
+        else if (saved.shorthand) selected.style.setProperty("background", saved.shorthand, saved.shorthandPriority);
         else selected.style.removeProperty("background-color");
       }
       saved = applied = null;
@@ -6317,52 +6805,83 @@
         return { element: null, reason: "invalid-selector" };
       }
     }
+    function find() {
+      if (timer) {
+        view.clearTimeout(timer);
+        timer = 0;
+      }
+      const next = choose();
+      reason = next.reason;
+      stale = false;
+      searched = view.performance.now();
+      if (next.element !== selected) {
+        restore();
+        selected = next.element;
+      }
+    }
+    function apply() {
+      wasActive = isActive();
+      if (!wasActive || !selected) {
+        restore();
+        return;
+      }
+      const value = selected.style.getPropertyValue("background-color"), priority = selected.style.getPropertyPriority("background-color");
+      if (saved && value === applied && priority === "important") return;
+      saved = { value, priority, shorthand: selected.style.getPropertyValue("background"), shorthandPriority: selected.style.getPropertyPriority("background") };
+      selected.style.setProperty("background-color", "rgb(8 13 29 / " + alpha + ")", "important");
+      applied = selected.style.getPropertyValue("background-color");
+    }
     function refresh() {
       if (destroyed) return;
       if (frame) {
         view.cancelAnimationFrame(frame);
         frame = 0;
       }
-      const next = choose();
-      reason = next.reason;
-      if (next.element !== selected) {
-        restore();
-        selected = next.element;
-      }
-      const active = root.classList.contains("visualizations-on") && root.dataset.visualizationPlacement === "background";
-      if (!active || !selected) {
-        restore();
-        return;
-      }
-      const value = selected.style.getPropertyValue("background-color"), priority = selected.style.getPropertyPriority("background-color");
-      if (saved && value === applied && priority === "important") return;
-      saved = { value, priority };
-      selected.style.setProperty("background-color", "rgb(8 13 29 / " + alpha + ")", "important");
-      applied = selected.style.getPropertyValue("background-color");
+      find();
+      apply();
     }
     function schedule() {
       if (!destroyed && !frame) frame = view.requestAnimationFrame(() => {
         frame = 0;
-        refresh();
+        if (isActive() && !wasActive) find();
+        apply();
       });
+    }
+    function pageChanged() {
+      stale = true;
+      if (destroyed || !isActive()) return;
+      schedule();
+      if (!timer) timer = view.setTimeout(() => {
+        timer = 0;
+        if (!destroyed && isActive()) {
+          find();
+          apply();
+        }
+      }, Math.max(0, searched + 250 - view.performance.now()));
     }
     const rootObserver = new view.MutationObserver(schedule);
     rootObserver.observe(root, { attributes: true, attributeFilter: ["class", "data-visualization-placement"] });
-    const pageObserver = new view.MutationObserver(schedule);
+    const pageObserver = new view.MutationObserver(pageChanged);
     if (auto || typeof target === "string") pageObserver.observe(doc.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["class", "style", "hidden", "aria-hidden", "id", "role"] });
-    view.addEventListener("resize", schedule);
+    view.addEventListener("resize", pageChanged);
     root.addEventListener("effectschange", schedule);
     refresh();
+    const current = () => {
+      if (stale && !destroyed && !isActive()) find();
+    };
     return { refresh, get target() {
+      current();
       return selected;
     }, get reason() {
+      current();
       return reason;
     }, destroy() {
       destroyed = true;
       if (frame) view.cancelAnimationFrame(frame);
+      if (timer) view.clearTimeout(timer);
       rootObserver.disconnect();
       pageObserver.disconnect();
-      view.removeEventListener("resize", schedule);
+      view.removeEventListener("resize", pageChanged);
       root.removeEventListener("effectschange", schedule);
       restore();
       selected = null;
@@ -6512,12 +7031,21 @@
     }
     const settings = options.visualizations;
     if (settings) {
+      const milk = settings.milkdrop;
       change("backgroundResolution", settings.renderResolution);
       if (settings.enabled) {
-        if (settings.background) app.visuals.setBackground(settings.background);
+        if (settings.background && !milk?.enabled) app.visuals.setBackground(settings.background);
         change("showPreset", settings.preset || "off");
       }
       for (const [id, value] of Object.entries(settings.controls || {})) change(id, value);
+      if (milk) {
+        const fields = { mode: "milkMode", seconds: "milkSeconds", beats: "milkBeats", morph: "milkMorph", order: "milkOrder" };
+        for (const [key, id] of Object.entries(fields)) change(id, milk[key]);
+        if (settings.enabled && milk.enabled) {
+          const mix = ["solo", "blend", "cycle"].includes(milk.mix) ? milk.mix : "solo";
+          app.visuals.milkdrop.start(mix, milk.preset, settings.background);
+        }
+      }
       if (settings.enabled) app.window.grandVisualizationPlacement.choose(settings.placement || "background");
     }
     change("placement", options.lyricPlacement);
@@ -6533,7 +7061,7 @@
     const shadow = host.attachShadow({ mode: "open" }), root = document.createElement("div");
     root.className = "grand-player-root";
     root.innerHTML = playerTemplate;
-    root.querySelectorAll(".grand-brand,#grand-about,.music-intro,.layout-previews,.visualization-explainer,#configuration,#site-content").forEach((node) => node.remove());
+    root.querySelectorAll(".grand-brand,.music-intro,.layout-previews,.visualization-explainer,#configuration,#site-content").forEach((node) => node.remove());
     const choices = document.createElement("section");
     choices.className = "layout-previews";
     choices.hidden = true;
@@ -6555,7 +7083,10 @@
     instances.set(target, host);
     let env, app, contentBackdrop;
     try {
-      await Promise.all([styled, dependency(new URL("../vendor/GrandBackgrounds.scope-fixed.js", bundleURL).href, "GrandBackgrounds"), dependency(new URL("../vendor/jsmediatags.min.js", bundleURL).href, "jsmediatags"), dependency("https://cdn.jsdelivr.net/gh/travisjmac/grand-fireworks-js@v1.11.1/dist/GrandFireworks.min.js", "GrandFireworks")]);
+      await Promise.all([styled, dependency(new URL("../vendor/GrandBackgrounds.js", bundleURL).href, "GrandBackgrounds"), dependency(new URL("../vendor/jsmediatags.min.js", bundleURL).href, "jsmediatags"), dependency("https://cdn.jsdelivr.net/gh/travisjmac/grand-fireworks-js@v1.11.1/dist/GrandFireworks.min.js", "GrandFireworks")]);
+      if (settings.visualizations?.enabled) {
+        settings.visualizationPlacement = settings.visualizations.placement === "foreground" ? "foreground" : "background";
+      }
       env = createEnvironment(root, shadow, settings, base);
       app = runPlayer(env);
       app.root = root;
@@ -6593,5 +7124,5 @@
       throw error;
     }
   }
-  window.GrandMusicPlayerUI = { mount, version: "0.2.2" };
+  window.GrandMusicPlayerUI = { mount, version: "0.2.3" };
 })();

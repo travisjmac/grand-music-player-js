@@ -35,10 +35,13 @@ export function detectContentTarget(doc=document){
 }
 export function createContentBackdrop({root,target,opacity=.8,doc=document}){
  const view=doc.defaultView,auto=target==='auto',amount=Number(opacity),alpha=Math.max(0,Math.min(1,Number.isFinite(amount)?amount:.8));
- let selected=null,reason='disabled',saved=null,applied=null,frame=0,destroyed=false;
+ let selected=null,reason='disabled',saved=null,applied=null,frame=0,timer=0,searched=0,stale=true,wasActive=false,destroyed=false;
+ const isActive=()=>root.classList.contains('visualizations-on')&&root.dataset.visualizationPlacement==='background';
  function restore(){
   if(selected&&saved&&selected.style.getPropertyValue('background-color')===applied&&selected.style.getPropertyPriority('background-color')==='important'){
-   if(saved.value)selected.style.setProperty('background-color',saved.value,saved.priority);else selected.style.removeProperty('background-color');
+   if(saved.value)selected.style.setProperty('background-color',saved.value,saved.priority);
+   else if(saved.shorthand)selected.style.setProperty('background',saved.shorthand,saved.shorthandPriority);
+   else selected.style.removeProperty('background-color');
   }
   saved=applied=null;
  }
@@ -48,21 +51,36 @@ export function createContentBackdrop({root,target,opacity=.8,doc=document}){
   try{const element=doc.querySelector(target);return element&&element!==doc.body&&element!==doc.documentElement&&!element.closest('grand-music-player,[data-grand-music-player-host]')?{element,reason:'explicit'}:{element:null,reason:element?'unsafe-target':'not-found'};}
   catch{return{element:null,reason:'invalid-selector'};}
  }
+ // Detection reads the layout of the whole page, so only find() runs it.
+ function find(){
+  if(timer){view.clearTimeout(timer);timer=0;}
+  const next=choose();reason=next.reason;stale=false;searched=view.performance.now();
+  if(next.element!==selected){restore();selected=next.element;}
+ }
+ function apply(){
+  wasActive=isActive();
+  if(!wasActive||!selected){restore();return;}
+  const value=selected.style.getPropertyValue('background-color'),priority=selected.style.getPropertyPriority('background-color');
+  if(saved&&value===applied&&priority==='important')return;
+  // A shorthand holding a CSS variable has no separate colour to read, so keep it whole.
+  saved={value,priority,shorthand:selected.style.getPropertyValue('background'),shorthandPriority:selected.style.getPropertyPriority('background')};selected.style.setProperty('background-color','rgb(8 13 29 / '+alpha+')','important');applied=selected.style.getPropertyValue('background-color');
+ }
  function refresh(){
   if(destroyed)return;
   if(frame){view.cancelAnimationFrame(frame);frame=0;}
-  const next=choose();reason=next.reason;
-  if(next.element!==selected){restore();selected=next.element;}
-  const active=root.classList.contains('visualizations-on')&&root.dataset.visualizationPlacement==='background';
-  if(!active||!selected){restore();return;}
-  const value=selected.style.getPropertyValue('background-color'),priority=selected.style.getPropertyPriority('background-color');
-  if(saved&&value===applied&&priority==='important')return;
-  saved={value,priority};selected.style.setProperty('background-color','rgb(8 13 29 / '+alpha+')','important');applied=selected.style.getPropertyValue('background-color');
+  find();apply();
  }
- function schedule(){if(!destroyed&&!frame)frame=view.requestAnimationFrame(()=>{frame=0;refresh()});}
+ function schedule(){if(!destroyed&&!frame)frame=view.requestAnimationFrame(()=>{frame=0;if(isActive()&&!wasActive)find();apply()});}
+ // While off, only note that the page changed. While on, search again at most four times a second.
+ function pageChanged(){
+  stale=true;if(destroyed||!isActive())return;
+  schedule();
+  if(!timer)timer=view.setTimeout(()=>{timer=0;if(!destroyed&&isActive()){find();apply();}},Math.max(0,searched+250-view.performance.now()));
+ }
  const rootObserver=new view.MutationObserver(schedule);rootObserver.observe(root,{attributes:true,attributeFilter:['class','data-visualization-placement']});
- const pageObserver=new view.MutationObserver(schedule);
+ const pageObserver=new view.MutationObserver(pageChanged);
  if(auto||typeof target==='string')pageObserver.observe(doc.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','style','hidden','aria-hidden','id','role']});
- view.addEventListener('resize',schedule);root.addEventListener('effectschange',schedule);refresh();
- return{refresh,get target(){return selected;},get reason(){return reason;},destroy(){destroyed=true;if(frame)view.cancelAnimationFrame(frame);rootObserver.disconnect();pageObserver.disconnect();view.removeEventListener('resize',schedule);root.removeEventListener('effectschange',schedule);restore();selected=null;}};
+ view.addEventListener('resize',pageChanged);root.addEventListener('effectschange',schedule);refresh();
+ const current=()=>{if(stale&&!destroyed&&!isActive())find();};
+ return{refresh,get target(){current();return selected;},get reason(){current();return reason;},destroy(){destroyed=true;if(frame)view.cancelAnimationFrame(frame);if(timer)view.clearTimeout(timer);rootObserver.disconnect();pageObserver.disconnect();view.removeEventListener('resize',pageChanged);root.removeEventListener('effectschange',schedule);restore();selected=null;}};
 }

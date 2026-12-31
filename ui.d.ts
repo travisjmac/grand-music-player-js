@@ -13,7 +13,9 @@ export interface InterfaceOptions {
  /** 'auto' conservatively finds main content; an explicit selector takes priority. */
  contentTarget?: 'auto' | (string & {}); contentBackdropOpacity?: number;
  playlist?: Array<{url: string; name?: string; coverUrl?: string; lyrics?: string}>;
- visualizations?: {enabled?: boolean; placement?: 'background' | 'foreground'; background?: object; renderResolution?: string; preset?: string; controls?: Record<string,string|number>};
+ visualizations?: {
+   milkdrop?: {enabled?: boolean; mix?: 'solo'|'blend'|'cycle'; preset?: string; mode?: 'manual'|'timer'|'beat'; seconds?: number; beats?: number; morph?: number; order?: 'random'|'next'};
+   enabled?: boolean; placement?: 'background' | 'foreground'; background?: object; renderResolution?: string; preset?: string; controls?: Record<string,string|number>};
 }
 export interface MountedPlayer {
  audio: Player['audio']; player: Player; root: ShadowRoot;

@@ -1,6 +1,6 @@
 {
   "name": "grand-music-player-js",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Local-file music playback and shared audio analysis. Zero runtime dependencies.",
   "type": "module",
   "main": "./dist/GrandMusicPlayer.mjs",

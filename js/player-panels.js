@@ -9,8 +9,8 @@
   appearanceButton.setAttribute('aria-controls','appearanceMenu');appearanceButton.setAttribute('aria-haspopup','true');appearanceButton.onclick=()=>{if(popover.matches(':popover-open'))popover.hidePopover();else{popover.showPopover();const box=appearanceButton.getBoundingClientRect();popover.style.left=Math.max(8,Math.min(innerWidth-popover.offsetWidth-8,box.left))+'px';popover.style.top=Math.max(8,Math.min(innerHeight-popover.offsetHeight-8,box.bottom+4))+'px';}};
   popover.addEventListener('toggle',()=>appearanceButton.setAttribute('aria-expanded',String(popover.matches(':popover-open'))));
   const toolbar=window.grandPlaylistPanel.panel.querySelector('.playlist-toolbar');toolbar.hidden=false;
-  for(const [id,label,text]of [['open','Open files','Open'],['add','Add tracks','Add'],['save','Save track offline','Save'],['repeat','Repeat track','Repeat']]){
-    const button=document.getElementById(id);button.hidden=false;button.title=label;button.setAttribute('aria-label',label);if(id!=='repeat')button.textContent=text;toolbar.append(button);
+  for(const [id,label,text]of [['open','Open files','Open'],['add','Add tracks','Add'],['save','Save track offline','Save'],['repeat','Repeat track','Repeat'],['shuffle','Shuffle playlist','Shuffle']]){
+    const button=document.getElementById(id);button.hidden=false;button.title=label;button.setAttribute('aria-label',label);if(!button.querySelector('svg'))button.textContent=text;toolbar.append(button);
   }
   const visual=document.getElementById('effectsToggle');visual.setAttribute('aria-label','Toggle visualizations');visual.innerHTML='<span class="effects-light" aria-hidden="true"></span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h3l3-7 5 14 3-7h4"/></svg>';document.querySelector('.transport').insertBefore(visual,document.querySelector('.volume'));
   document.getElementById('uploadArt').hidden=true;

@@ -8,7 +8,7 @@ function setupDisplayManager({player,visuals,status=()=>{},levels:providedLevels
     for(const view of windows)try{if(!view.closed)view.close();}catch{}
     windows=[];if(stopButton)stopButton.hidden=true;
   }
-  const allowedKey=key=>[' ','arrowleft','arrowright','arrowup','arrowdown','pageup','pagedown','p','n','m','r','v','l','[',']','/','\\','{','}','1','2','3','4','5','!','@','#','$','%'].includes(key.toLowerCase());
+  const allowedKey=key=>[' ','arrowleft','arrowright','arrowup','arrowdown','pageup','pagedown','p','n','m','r','v','l','[',']','/','\\','{','}','1','2','3','4','5','!','@','#','$','%','^','6'].includes(key.toLowerCase());
   function audioLevels(){
     if(!analyser||player.audio.paused)return {bass:0,mid:0,treble:0,level:0,beat:0};
     analyser.getByteFrequencyData(bins);analyser.getFloatTimeDomainData(waveform);

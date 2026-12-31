@@ -102,7 +102,7 @@
   await test('Layout restrictions and inline/floating placement are configurable',async()=>{
     win.grandPlayerUI.configure({allowedLayouts:['classic'],layout:'classic'});assert(doc.querySelectorAll('.layout-options button').length===1,'Allowed layouts ignored');assert(await win.grandPlayerUI.setLayout('widget')===false,'Disallowed layout accepted');win.grandPlayerUI.setPlacement('inline');assert(win.getComputedStyle(doc.getElementById('workspace')).position==='relative','Inline still floats');win.grandPlayerUI.setPlacement('floating');assert(win.getComputedStyle(doc.getElementById('workspace')).position==='fixed','Floating remains inline');win.grandPlayerUI.configure({allowedLayouts:['classic','coverflow'],layout:'classic'});
   });
-  await new Promise(resolve=>{frame.onload=resolve;frame.src='about:blank'});  for(const [key,value] of originalStorage){
+  await new Promise(resolve=>{frame.onload=resolve;frame.src='about:blank';frame.removeAttribute('srcdoc')});  for(const [key,value] of originalStorage){
     if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);
   }
   document.querySelector('#status').textContent=`${passed} passed; ${failed} failed`;

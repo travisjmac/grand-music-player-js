@@ -25,7 +25,7 @@
     if(key==='h'||key==='?'){event.preventDefault();toggleHelp();return;}
     if((key==='enter'||key===' ')&&event.target.closest('button'))return;
     if(key==='f'||key==='enter'){event.preventDefault();fullscreen();return;}
-    if([' ','arrowleft','arrowright','arrowup','arrowdown','pageup','pagedown','p','n','m','r','v','l','[',']','/','\\','{','}','1','2','3','4','5','!','@','#','$','%'].includes(key)){
+    if([' ','arrowleft','arrowright','arrowup','arrowdown','pageup','pagedown','p','n','m','r','v','l','[',']','/','\\','{','}','1','2','3','4','5','!','@','#','$','%','^','6'].includes(key)){
       event.preventDefault();channel.postMessage({kind:'key',key:event.key,code:event.code,shiftKey:event.shiftKey});
     }
   });

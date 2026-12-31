@@ -4,7 +4,7 @@
   localStorage.setItem('grand-player-background-resolution','auto');localStorage.setItem('grand-player-lyric-placement','bar');
   // Capture the sampler only in this fixture, without adding a test API to the player.
   let source=await fetch('../index.html').then(response=>response.text());
-  source=source.replace('<head>','<head><base href="'+new URL('../',location.href)+'"><script>window.grandMusicPlayerOptions={minimized:false,askToPlayOnLoad:false,ignoreUserConfig:false};<\/script>');
+  source=source.replace('<head>','<head><base href="'+new URL('../',location.href)+'"><script>window.grandMusicPlayerOptions={minimized:false,askToPlayOnLoad:false,ignoreUserConfig:false,visualizationPlacement:"background"};<\/script>');
   source=source.replace('<script src="js/home.js',`<script>
     const originalSampler=visualFrameSampler;visualFrameSampler=(...args)=>{const sampler=originalSampler(...args);window.testFrameSampler=sampler;return {frame(){},reset:()=>sampler.reset()}};
     window.testScreens=[{label:'Display A',width:1920,height:1080,availLeft:0,availTop:0,availWidth:1920,availHeight:1040,isPrimary:true},{label:'Display B',width:1600,height:900,availLeft:1920,availTop:0,availWidth:1600,availHeight:860}];
@@ -117,7 +117,7 @@
   await check('Shared visualization window has separate tabs and actual low-resolution WebGL rendering',async()=>{
     doc.querySelector('[data-visualization-configure]').click();const dialog=doc.getElementById('visualizationSettings');
     assert(dialog.open&&!doc.getElementById('player').contains(dialog),'Settings are still confined to the player');
-    assert(dialog.querySelectorAll('[role="tab"]').length===2,'Missing background/fireworks tabs');
+    assert(dialog.querySelectorAll('[role="tab"]').length===3,'Missing background/fireworks/MilkDrop tabs');
     doc.getElementById('fireworksTab').click();assert(doc.getElementById('backgroundSettings').hidden&&!doc.getElementById('fireworkSettings').hidden,'Fireworks tab did not switch');
     doc.getElementById('backgroundTab').click();
     const resolution=doc.getElementById('backgroundResolution'),scene=win.grandPlayerEffects.background;
@@ -165,9 +165,9 @@
     const prior=background.value;key('/');assert(background.value!==prior,'Next background preset failed');
     const pair=[background.value,fireworks.value];key('\\');assert(background.value!==pair[0]&&fireworks.value===pair[1],'Random background mix changed the fireworks');
   });
-  await check('Shift + 1–5 sets layer count; digits and shader controls affect only the selected layer',()=>{
-    key('@',true,doc.body,'Digit2');const scene=win.grandPlayerEffects.background;
-    assert(scene.backgrounds.filter(layer=>!layer.removed).length===2,'Shift+2 did not set two layers');
+  await check('Shift + 4 starts two layers; digits and shader controls affect only the selected layer',()=>{
+    key('$',true,doc.body,'Digit4');const scene=win.grandPlayerEffects.background;
+    assert(scene.backgrounds.filter(layer=>!layer.removed).length===2,'Shift+4 did not set two layers');
     key('4');assert(scene.backgrounds.filter(layer=>!layer.removed).length===2&&doc.getElementById('layerFeedback').textContent.includes('inactive'),'Inactive digit added a layer');
     key('2');assert(doc.getElementById('layerStatus').textContent.startsWith('Layer 2 of 2'),'Layer 2 not selected');
     const handles=scene.backgrounds.filter(layer=>!layer.removed).slice(),before=handles.map(layer=>JSON.stringify(layer.get()));
@@ -175,14 +175,14 @@
     assert(JSON.stringify(handles[1].get())!==before[1],'Selected shader did not change');
     const selector=doc.getElementById('layerShader');selector.value='starfield';selector.dispatchEvent(new win.Event('change'));
     assert(handles[1].effect==='starfield'&&JSON.stringify(handles[0].get())===before[0],'Shader selector replaced the scene');
-    key('%',true,doc.body,'Digit5');assert(scene.backgrounds.filter(layer=>!layer.removed).length===5,'Shift+5 did not set five layers');
+    win.grandPlayerEffects.randomLayers(5);assert(scene.backgrounds.filter(layer=>!layer.removed).length===5,'Random + Morph did not set five layers');
     key('5');assert(doc.getElementById('layerStatus').textContent.startsWith('Layer 5 of 5'),'Fifth layer not selected');
-    key('!',true,doc.body,'Digit1');assert(scene.backgrounds.filter(layer=>!layer.removed).length===1&&doc.getElementById('layerStatus').textContent.startsWith('Layer 1 of 1'),'Selection not clamped after removing layers');
+    win.grandPlayerEffects.randomLayers(1);assert(scene.backgrounds.filter(layer=>!layer.removed).length===1&&doc.getElementById('layerStatus').textContent.startsWith('Layer 1 of 1'),'Selection not clamped after removing layers');
     key('3',true,doc.getElementById('repairGap'),'Digit3');assert(scene.backgrounds.filter(layer=>!layer.removed).length===1,'Shortcut stole an input key');
-    assert(doc.querySelector('#visualizationHud p').textContent.includes('Shift + 1–5'),'Missing on-screen instructions');
+    assert(doc.querySelector('#visualizationHud p').textContent.includes('Shift + 1–6'),'Missing on-screen instructions');
   });
   await check('Opening brace randomizes every current layer and switching controls target only the selected layer',()=>{
-    key('5',true);key('{');const scene=win.grandPlayerEffects.background;
+    win.grandPlayerEffects.randomLayers(5);key('{');const scene=win.grandPlayerEffects.background;
     assert(scene.backgrounds.filter(layer=>!layer.removed).length===5,'Randomization changed the active layer count');
     assert(scene.backgrounds.filter(layer=>!layer.removed).every(layer=>layer.get().transition==='morph'&&layer.get().colorCycle&&layer.get().vary&&layer.get().effects.length>10),'Not all layers morph and randomize '+doc.getElementById('heat').value+' dialogs='+[...doc.querySelectorAll('dialog[open]')].map(dialog=>dialog.id).join(',')+': '+JSON.stringify(scene.backgrounds.filter(layer=>!layer.removed).map(layer=>({effect:layer.effect,transition:layer.get().transition,cycle:!!layer.get().colorCycle,vary:layer.get().vary,count:layer.get().effects?.length}))));
     assert(scene.groups.every(group=>group.every),'A layer has no automatic switching');
@@ -193,7 +193,7 @@
     const selected=scene.groups.find(group=>group.group===scene.backgrounds.filter(layer=>!layer.removed)[1].group);
     assert(selected.every===11&&selected.beats===4,'Selected layer schedule did not change');
     assert(scene.groups.filter(group=>group.group!==selected.group).every((group,index)=>JSON.stringify({group:group.group,every:group.every,beats:group.beats})===untouched[index]),'Changed another layer schedule');
-    key('1',true);key('{');assert(scene.backgrounds.filter(layer=>!layer.removed).length===1,'Randomization added an unwanted second layer');
+    win.grandPlayerEffects.randomLayers(1);key('{');assert(scene.backgrounds.filter(layer=>!layer.removed).length===1,'Randomization added an unwanted second layer');
   });
   await check('Nested stage menu enables layers, edits one layer, exposes looks, resolution and fullscreen choices',()=>{
     const stage=doc.getElementById('stage');
@@ -226,19 +226,19 @@
     }finally{win.removeEventListener('error',onError);}
   });
   await check('Sustained low FPS caps layers and fireworks, including new selections; retry restores options',()=>{
-    key('5',true);const scene=win.grandPlayerEffects.background;assert(scene.backgrounds.filter(layer=>!layer.removed).length===5,'Missing test layers');
+    win.grandPlayerEffects.randomLayers(5);const scene=win.grandPlayerEffects.background;assert(scene.backgrounds.filter(layer=>!layer.removed).length===5,'Missing test layers');
     win.testFrameSampler.reset();
     for(let time=0;time<=21000;time+=50)win.testFrameSampler.frame(time);
     assert(scene.backgrounds.filter(layer=>!layer.removed).length<=2,'Slow FPS did not reduce layers');
     assert(show.options.show.maxParticles<=3000&&show.options.show.maxRockets<=6&&show.options.performance.adaptive,'Fireworks did not scale down');
     assert(scene.getConfig().quality===65&&doc.getElementById('performanceNote').textContent.includes('Performance protection'),'Quality/status missing');
-    key('5',true);assert(scene.backgrounds.filter(layer=>!layer.removed).length<=2,'Layer cap bypassed by Shift+5');
+    win.grandPlayerEffects.randomLayers(5);assert(scene.backgrounds.filter(layer=>!layer.removed).length<=2,'Layer cap bypassed by Random + Morph');
     const heat=doc.getElementById('heat');heat.value='insane';heat.dispatchEvent(new win.Event('change'));assert(scene.backgrounds.filter(layer=>!layer.removed).length<=2,'Preset bypassed the cap');
     const preset=doc.getElementById('showPreset');preset.value='crazy';preset.dispatchEvent(new win.Event('change'));assert(show.options.show.maxParticles<=3000,'Fireworks preset bypassed the cap');
     win.testFrameSampler.reset();for(let time=0;time<=21000;time+=50)win.testFrameSampler.frame(time);
     assert(show.options.show.maxParticles<=1500&&scene.getConfig().quality===50,'Continued low FPS did not reduce further');
     doc.getElementById('retryQuality').click();assert(show.options.show.maxParticles===Infinity&&scene.getConfig().quality===100,'Retry did not restore quality');
-    key('3',true);assert(scene.backgrounds.filter(layer=>!layer.removed).length===3,'Retry did not restore available layers');
+    win.grandPlayerEffects.randomLayers(3);assert(scene.backgrounds.filter(layer=>!layer.removed).length===3,'Retry did not restore available layers');
   });
   await check('Grand Finale has finite budgets, cannot invoke World Ender, and prevents repeated clicks',()=>{
     const finale=doc.getElementById('grandFinale'),native=show.launchFinale.bind(show);let calls=0,options;

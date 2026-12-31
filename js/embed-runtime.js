@@ -54,7 +54,24 @@ function applySettings(app,options){
  if(options.muted!==undefined)app.player.audio.muted=!!options.muted;
  if(options.loop!==undefined){app.player.audio.loop=!!options.loop;root.querySelector('#repeat').setAttribute('aria-pressed',String(!!options.loop));}
  const settings=options.visualizations;
- if(settings){change('backgroundResolution',settings.renderResolution);if(settings.enabled){if(settings.background)app.visuals.setBackground(settings.background);change('showPreset',settings.preset||'off');}for(const [id,value]of Object.entries(settings.controls||{}))change(id,value);if(settings.enabled)app.window.grandVisualizationPlacement.choose(settings.placement||'background');}
+ if(settings){
+   const milk=settings.milkdrop;
+   change('backgroundResolution',settings.renderResolution);
+   if(settings.enabled){
+     if(settings.background&&!milk?.enabled)app.visuals.setBackground(settings.background);
+     change('showPreset',settings.preset||'off');
+   }
+   for(const [id,value]of Object.entries(settings.controls||{}))change(id,value);
+   if(milk){
+     const fields={mode:'milkMode',seconds:'milkSeconds',beats:'milkBeats',morph:'milkMorph',order:'milkOrder'};
+     for(const [key,id] of Object.entries(fields))change(id,milk[key]);
+     if(settings.enabled&&milk.enabled){
+       const mix=['solo','blend','cycle'].includes(milk.mix)?milk.mix:'solo';
+       app.visuals.milkdrop.start(mix,milk.preset,settings.background);
+     }
+   }
+   if(settings.enabled)app.window.grandVisualizationPlacement.choose(settings.placement||'background');
+ }
  change('placement',options.lyricPlacement);
 }
 async function mount(options={}){
@@ -64,7 +81,7 @@ async function mount(options={}){
  const settings=normalizedOptions(options),base=new URL('../',bundleURL).href;
  const host=document.createElement('grand-music-player');host.dataset.grandMusicPlayerHost='';host.style.display='contents';const shadow=host.attachShadow({mode:'open'}),root=document.createElement('div');root.className='grand-player-root';
  root.innerHTML=playerTemplate;
- root.querySelectorAll('.grand-brand,#grand-about,.music-intro,.layout-previews,.visualization-explainer,#configuration,#site-content').forEach(node=>node.remove());
+ root.querySelectorAll('.grand-brand,.music-intro,.layout-previews,.visualization-explainer,#configuration,#site-content').forEach(node=>node.remove());
  const choices=document.createElement('section');choices.className='layout-previews';choices.hidden=true;choices.innerHTML='<div class="layout-options"></div>';root.append(choices);
  for(const node of root.querySelectorAll('[src],[href]'))for(const attribute of ['src','href']){const path=node.getAttribute(attribute);if(path&&!path.startsWith('#'))node.setAttribute(attribute,new URL(path,base).href);}
  const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.href=new URL('GrandMusicPlayerUI.css',bundleURL).href;
@@ -72,7 +89,10 @@ async function mount(options={}){
  shadow.append(sheet,root);target.append(host);instances.set(target,host);
  let env,app,contentBackdrop;
  try{
-  await Promise.all([styled,dependency(new URL('../vendor/GrandBackgrounds.scope-fixed.js',bundleURL).href,'GrandBackgrounds'),dependency(new URL('../vendor/jsmediatags.min.js',bundleURL).href,'jsmediatags'),dependency('https://cdn.jsdelivr.net/gh/travisjmac/grand-fireworks-js@v1.11.1/dist/GrandFireworks.min.js','GrandFireworks')]);
+  await Promise.all([styled,dependency(new URL('../vendor/GrandBackgrounds.js',bundleURL).href,'GrandBackgrounds'),dependency(new URL('../vendor/jsmediatags.min.js',bundleURL).href,'jsmediatags'),dependency('https://cdn.jsdelivr.net/gh/travisjmac/grand-fireworks-js@v1.11.1/dist/GrandFireworks.min.js','GrandFireworks')]);
+  if(settings.visualizations?.enabled){
+    settings.visualizationPlacement=settings.visualizations.placement==='foreground'?'foreground':'background';
+  }
   env=createEnvironment(root,shadow,settings,base);app=runPlayer(env);app.root=root;app.window=env.window;
   await app.ui.ready;
   contentBackdrop=createContentBackdrop({root,target:settings.contentTarget,opacity:settings.contentBackdropOpacity});
@@ -81,4 +101,4 @@ async function mount(options={}){
   return{audio:app.player.audio,root:shadow,player:app.player,setLayout:app.ui.setLayout,setPlacement:app.ui.setPlacement,configure:app.ui.configure,openVisualizations:()=>app.window.visualizationPanel.open(),get configuration(){return app.ui.configuration;},get contentTarget(){return contentBackdrop.target;},get contentDetectionReason(){return contentBackdrop.reason;},refreshContentTarget:()=>contentBackdrop.refresh(),destroy(){contentBackdrop.destroy();app.window.grandDisplayActions?.stop();app.visuals.destroy();app.player.destroy();env.destroy();host.remove();instances.delete(target);}};
  }catch(error){contentBackdrop?.destroy();app?.visuals.destroy();app?.player.destroy();env?.destroy();host.remove();instances.delete(target);throw error;}
 }
-window.GrandMusicPlayerUI={mount,version:'0.2.2'};
+window.GrandMusicPlayerUI={mount,version:'0.2.3'};
