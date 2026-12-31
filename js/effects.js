@@ -79,6 +79,7 @@ function setupVisuals(player, tracks) {
   }
   let analyser, previewTimer, hits = 0, started = false;
   let lastCue = null;
+  let nextLineAtTop = true;
   let nextBurst = 8, nextLyric = 16, lastBurst = -Infinity;
   let song, plan = [], nextEvent = 0;
   const flight = .6;
@@ -210,6 +211,7 @@ function setupVisuals(player, tracks) {
     lastBurst = -Infinity;
     nextBurst = media.currentTime + (bursts.value === 'auto' ? .25 : 8);
     lastCue = null;
+    nextLineAtTop = true;
     nextLyric = player.audio.currentTime + Number(gap.value);
   }
   function changeShow() {
@@ -306,20 +308,23 @@ function setupVisuals(player, tracks) {
     [[.5,0],[.29,180],[.71,180],[.11,360],[.89,360]]
   ];
   let salvoIndex=0;
-  function frameText(isTitle) {
+  function frameText(isTitle, lineY) {
     const width=sparks.clientWidth, height=sparks.clientHeight;
     const salvo=salvos[salvoIndex++ % salvos.length];
     for(const [x,delay] of salvo){
       const center=x===.5;
+      // Keep the accompanying shells in the same half as the lyric.
+      let targetY = center ? (isTitle ? .46 : .16) : .29;
+      if (lineY !== undefined) targetY = lineY + (lineY < .5 ? -1 : 1) * (center ? .12 : -.11);
       launchShell({
-        x:width*x, y:height*(center ? (isTitle ? .46 : .16) : .29),
+        x:width*x, y:height*targetY,
         radius:Math.min(width*.11,height*.14), density:.7,
         type:shape.value==='mixed' ? types[Math.floor(Math.random()*types.length)] : shape.value,
         sound:false
       },760+delay);
     }
   }
-  function write(text, isTitle) {
+  function write(text, isTitle, lineY) {
     if (!show || sparks.hidden || !text || document.hidden) return;
     const large = full.checked;
     const message = isTitle ? String(text).slice(0,72) : text;
@@ -334,11 +339,11 @@ function setupVisuals(player, tracks) {
       maxCharacters: isTitle ? 72 : message.length,
       maxCharactersPerLine: isTitle ? Math.max(24,lineLength) : lineLength,
       horizontalPosition: .5,
-      verticalPosition: large ? (isTitle ? .13 : .76) : .46,
+      verticalPosition: lineY ?? (large ? (isTitle ? .13 : .76) : .46),
       tilt: 0, fontSize, holdDuration: isTitle ? 1800 : 2300,
       colors: ['#ffe281','#ffffff']
     };
-    frameText(isTitle);
+    frameText(isTitle, lineY);
     show.launchText(message,options).catch(error => console.warn('Text effect unavailable',error));
   }
   function onBeat({ strength }) {
@@ -376,10 +381,13 @@ function setupVisuals(player, tracks) {
     const cue = everyLine ? tracks.lyricStart(t) : null;
     if (everyLine ? cue !== null && cue !== lastCue : t >= nextLyric) {
       const line = tracks.lyricAt(t).trim().replace(/\s+/g,' ');
-      if (line) {
-        write(line.toUpperCase(),false);
-        if (everyLine) lastCue = cue;
-        else nextLyric = t + Number(gap.value);
+      if (line && !document.hidden) {
+        const lineY = everyLine ? (nextLineAtTop ? .22 : .78) : undefined;
+        write(line.toUpperCase(), false, lineY);
+        if (everyLine) {
+          lastCue = cue;
+          nextLineAtTop = !nextLineAtTop;
+        } else nextLyric = t + Number(gap.value);
       }
     }
   }
