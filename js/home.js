@@ -77,7 +77,7 @@ async function openTrack(item, autoplay = true) {
   if (item.url && !(item.file instanceof File)) {
     player.clear();
     transport('Loading');
-    title.textContent = item.file.name.replace(/[.]mp3$/i, '');
+    title.textContent = item.title || item.file.name.replace(/[.]mp3$/i, '');
     try {
       const [response, text, image] = await Promise.all([fetch(item.url), demoText(item), demoCover(item)]);
       if (!response.ok) throw new Error('Track unavailable');
@@ -97,8 +97,8 @@ async function openTrack(item, autoplay = true) {
   const track = item.file;
   visuals.stopPreview();
   clearCover();
-  title.textContent = track.name.replace(/\.[^.]+$/, '') || track.name;
-  title.title = track.name;
+  title.textContent = item.title || track.name.replace(/\.[^.]+$/, '') || track.name;
+  title.title = item.title || track.name;
   transport('Loading');
   byId('screen').hidden = true;
   enableAnalysis();
@@ -172,7 +172,7 @@ byId('mini').onclick = () => {
 };
 const largeSpectrum = byId('largeSpectrum');
 window.grandPlayer = player;
-movePlayer(byId('workspace'));
+window.placePlayer=movePlayer(byId('workspace'),undefined,()=>window.revealPlayer?.()).place;
 setupEffectsWindow(byId('effectsWindow'));
 movePlayer(byId('floatingLyrics'), 'grand-lyrics-position');
 const visuals = setupVisuals(player, {

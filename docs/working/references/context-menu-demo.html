@@ -1,0 +1,1356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Backgrounds — Context Menu Demo</title>
+<style>
+  :root{
+    --menu-bg: rgba(18,20,28,.92);
+    --menu-border: rgba(255,255,255,.09);
+    --menu-hover: rgba(255,255,255,.09);
+    --menu-fg: #e8eaf2;
+  }
+  *{ box-sizing: border-box; }
+  html,body{
+    margin:0; height:100%; overflow:hidden;
+    background:#04060c; color:#fff;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  canvas.bg-layer{
+    position:fixed; inset:0; width:100%; height:100%;
+    display:block; z-index:0;
+  }
+  #bgB{ z-index:1; opacity:0; }
+  #bgA{ z-index:0; opacity:1; }
+
+  /* ---------- Lyrics ---------- */
+  #lyrics{
+    position:fixed; left:50%; bottom:9vh; transform:translateX(-50%);
+    z-index:5; pointer-events:none;
+    font-size: clamp(16px, 2.4vw, 30px);
+    font-weight: 600; letter-spacing:.06em;
+    color:#fff; text-align:center; max-width:80vw;
+    text-shadow: 0 2px 24px rgba(0,0,0,.65), 0 0 60px rgba(0,0,0,.4);
+    --ld: 900ms;
+    transition:
+      opacity var(--ld) cubic-bezier(.4,0,.2,1),
+      filter var(--ld) cubic-bezier(.4,0,.2,1),
+      transform var(--ld) cubic-bezier(.4,0,.2,1),
+      letter-spacing var(--ld) cubic-bezier(.4,0,.2,1);
+    opacity:1; filter:blur(0); transform:translateX(-50%) translateY(0) scale(1);
+  }
+  #lyrics[data-style="blur"].dissolve{
+    opacity:0; filter:blur(16px); transform:translateX(-50%) translateY(-10px) scale(1.05);
+  }
+  #lyrics[data-style="fade"].dissolve{
+    opacity:0; filter:blur(0); transform:translateX(-50%) translateY(0) scale(1);
+  }
+  #lyrics[data-style="scatter"].dissolve{
+    opacity:0; filter:blur(6px); letter-spacing:.5em;
+    transform:translateX(-50%) translateY(-4px) scale(1.12);
+  }
+  #lyrics[data-style="rise"].dissolve{
+    opacity:0; filter:blur(3px); transform:translateX(-50%) translateY(-42px) scale(.96);
+  }
+
+  /* ---------- HUD / perf / hint ---------- */
+  #hud{
+    position:fixed; top:14px; left:16px; z-index:5; pointer-events:none;
+    font-size:12px; letter-spacing:.12em; text-transform:uppercase;
+    color:rgba(255,255,255,.55);
+    text-shadow:0 1px 12px rgba(0,0,0,.8);
+  }
+  #perf{
+    position:fixed; top:14px; right:16px; z-index:5; pointer-events:none;
+    font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color:#7ef7c2; text-align:right;
+    background:rgba(0,0,0,.35); border:1px solid rgba(255,255,255,.08);
+    border-radius:8px; padding:8px 12px; display:none;
+    backdrop-filter: blur(10px);
+  }
+  #hint{
+    position:fixed; left:50%; bottom:26px; transform:translateX(-50%);
+    z-index:5; pointer-events:none;
+    font-size:12px; letter-spacing:.16em; text-transform:uppercase;
+    color:rgba(255,255,255,.42);
+    background:rgba(0,0,0,.3); border:1px solid rgba(255,255,255,.08);
+    padding:8px 16px; border-radius:99px; backdrop-filter:blur(8px);
+    transition: opacity .6s ease;
+  }
+  #toast{
+    position:fixed; left:50%; top:26px; transform:translateX(-50%) translateY(-10px);
+    z-index:50; pointer-events:none;
+    background:rgba(20,22,30,.95); border:1px solid rgba(255,255,255,.12);
+    color:#e8eaf2; font-size:13px; padding:9px 18px; border-radius:10px;
+    box-shadow:0 12px 34px rgba(0,0,0,.5);
+    opacity:0; transition: opacity .25s ease, transform .25s ease;
+  }
+  #toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+
+  /* ---------- Context menu ---------- */
+  #menuRoot{
+    position:fixed; inset:0; z-index:1000; pointer-events:none;
+  }
+  .ctx-menu{
+    position:fixed; pointer-events:auto;
+    min-width: 226px; max-width: 340px;
+    background: var(--menu-bg);
+    -webkit-backdrop-filter: blur(20px) saturate(150%);
+    backdrop-filter: blur(20px) saturate(150%);
+    border:1px solid var(--menu-border);
+    border-radius: 11px;
+    padding: 6px;
+    color: var(--menu-fg);
+    font-size: 13px; line-height:1.2;
+    user-select:none;
+    box-shadow: 0 20px 56px rgba(0,0,0,.62), 0 0 0 1px rgba(0,0,0,.45);
+    animation: menuIn .11s ease-out;
+    transform-origin: top left;
+  }
+  @keyframes menuIn{
+    from{ opacity:0; transform: translateY(-5px) scale(.975); }
+    to  { opacity:1; transform: none; }
+  }
+  .ctx-item{
+    display:flex; align-items:center; gap:9px;
+    padding: 7px 10px; border-radius:7px;
+    cursor: default; white-space: nowrap;
+    position: relative;
+  }
+  .ctx-item:hover{ background: var(--menu-hover); }
+  .ctx-item.disabled{ opacity:.35; }
+  .ctx-item.disabled:hover{ background: transparent; }
+  .ctx-icon{ width:16px; text-align:center; font-size:12px; opacity:.85; flex:none; }
+  .ctx-label{ flex:1 1 auto; overflow:hidden; text-overflow:ellipsis; }
+  .ctx-note{ font-size:10px; opacity:.5; letter-spacing:.06em; text-transform:uppercase; }
+  .ctx-check{ flex:none; width:14px; text-align:center; color:#6ee7b7; font-weight:700; font-size:12px; }
+  .ctx-arrow{ flex:none; opacity:.55; font-size:15px; line-height:1; margin-left:4px; }
+  .ctx-sep{
+    height:1px; margin: 5px 9px;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.10), transparent);
+  }
+</style>
+</head>
+<body>
+
+<canvas id="bgA" class="bg-layer"></canvas>
+<canvas id="bgB" class="bg-layer"></canvas>
+
+<div id="lyrics" data-style="blur"></div>
+<div id="hud">Background —</div>
+<div id="perf"></div>
+<div id="hint">Right-click anywhere</div>
+<div id="toast"></div>
+<div id="menuRoot"></div>
+
+<script>
+/* ============================================================
+   0. Helpers
+   ============================================================ */
+const $ = id => document.getElementById(id);
+const clamp = (v,a,b) => v < a ? a : v > b ? b : v;
+const rand = (a,b) => a + Math.random()*(b-a);
+const pick = arr => arr[Math.floor(Math.random()*arr.length)];
+
+function hexA(hex, a){
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${a})`;
+}
+function shift(hex, f){
+  const n = parseInt(hex.slice(1), 16);
+  const c = [(n>>16)&255,(n>>8)&255,n&255]
+    .map(v => clamp(Math.round(v*f), 0, 255));
+  return '#' + c.map(v => v.toString(16).padStart(2,'0')).join('');
+}
+
+/* ============================================================
+   1. Palettes
+   ============================================================ */
+const PALETTES = {
+  aurora: ['#00ffa3','#00c2ff','#7a5cff','#ff2d95'],
+  sunset: ['#ff8a3d','#ff2e63','#8e44ad','#ffd166'],
+  ocean:  ['#0a2a5e','#0074d9','#39cccc','#7fdbff'],
+  mono:   ['#1a1a1a','#4a4a4a','#9a9a9a','#f0f0f0'],
+  neon:   ['#ff00e5','#00fff0','#faff00','#00ff85'],
+  ember:  ['#ff4d00','#ff9500','#ffd400','#b34700'],
+  forest: ['#0b3d2e','#1e7a4a','#5fd38d','#d9f2c8'],
+  ice:    ['#a8e6ff','#5bc8ff','#2a6fdb','#e6f7ff'],
+};
+
+/* ============================================================
+   2. Background draw routines
+      signature: (ctx, t, dt, colors, state)
+   ============================================================ */
+function drawAurora(ctx, t, dt, C, st){
+  const w = ctx.canvas.width, h = ctx.canvas.height;
+  ctx.fillStyle = '#05060c'; ctx.fillRect(0,0,w,h);
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i=0;i<4;i++){
+    const bx = w*(0.5 + 0.34*Math.sin(t*0.31 + i*1.7));
+    const by = h*(0.5 + 0.34*Math.cos(t*0.26 + i*2.3));
+    const r  = Math.min(w,h) * (0.55 + 0.12*Math.sin(t*0.4 + i));
+    const g  = ctx.createRadialGradient(bx,by,0,bx,by,r);
+    g.addColorStop(0,   hexA(C[i%C.length], .58));
+    g.addColorStop(0.5, hexA(C[i%C.length], .16));
+    g.addColorStop(1,   hexA(C[i%C.length], 0));
+    ctx.fillStyle = g; ctx.fillRect(0,0,w,h);
+  }
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+function drawWaves(ctx, t, dt, C, st){
+  const w = ctx.canvas.width, h = ctx.canvas.height;
+  ctx.fillStyle = '#04060c'; ctx.fillRect(0,0,w,h);
+  for (let l=0; l<5; l++){
+    ctx.beginPath();
+    const amp  = h*0.07 * (0.5 + l*0.35);
+    const base = h*0.52 + l*h*0.075;
+    ctx.moveTo(0, h);
+    for (let x=0; x<=w; x+=Math.max(4, w/220)){
+      const y = base + Math.sin(x*0.0045 + t*(0.55 + l*0.22) + l*1.4) * amp
+                     + Math.sin(x*0.011  - t*0.4 + l) * amp*0.35;
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(w, h); ctx.closePath();
+    ctx.fillStyle = hexA(C[l % C.length], 0.14 + 0.09*l);
+    ctx.fill();
+  }
+}
+
+function drawParticles(ctx, t, dt, C, st){
+  const w = ctx.canvas.width, h = ctx.canvas.height;
+  ctx.fillStyle = '#04060c'; ctx.fillRect(0,0,w,h);
+  if (!st.p){
+    st.p = Array.from({length: 62}, () => ({
+      x: Math.random()*w, y: Math.random()*h,
+      vx: rand(-34,34), vy: rand(-34,34),
+      r: rand(1, 2.6)
+    }));
+  }
+  const P = st.p;
+  for (const p of P){
+    p.x += p.vx*dt; p.y += p.vy*dt;
+    if (p.x < 0) p.x += w; if (p.x > w) p.x -= w;
+    if (p.y < 0) p.y += h; if (p.y > h) p.y -= h;
+  }
+  const maxD = Math.min(w,h) * 0.16;
+  const maxD2 = maxD*maxD;
+  ctx.lineWidth = 1;
+  for (let i=0;i<P.length;i++){
+    for (let j=i+1;j<P.length;j++){
+      const dx = P[i].x-P[j].x, dy = P[i].y-P[j].y;
+      const d2 = dx*dx + dy*dy;
+      if (d2 < maxD2){
+        const a = 1 - Math.sqrt(d2)/maxD;
+        ctx.strokeStyle = hexA(C[0], a*0.22);
+        ctx.beginPath(); ctx.moveTo(P[i].x,P[i].y); ctx.lineTo(P[j].x,P[j].y); ctx.stroke();
+      }
+    }
+  }
+  for (const p of P){
+    ctx.fillStyle = hexA(C[1 % C.length], .9);
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI*2); ctx.fill();
+  }
+}
+
+function drawGrid(ctx, t, dt, C, st){
+  const w = ctx.canvas.width, h = ctx.canvas.height;
+  ctx.fillStyle = '#03040a'; ctx.fillRect(0,0,w,h);
+  const horizon = h*0.44;
+
+  ctx.strokeStyle = hexA(C[1 % C.length], .45);
+  ctx.lineWidth = 1;
+  for (let i=-14;i<=14;i++){
+    ctx.beginPath();
+    ctx.moveTo(w/2 + i*w*0.012, horizon);
+    ctx.lineTo(w/2 + i*w*0.10,  h);
+    ctx.stroke();
+  }
+  st.off = (st.off || 0) + dt*0.34;
+  for (let i=0;i<15;i++){
+    const f = ((i + (st.off % 1)) / 15);
+    const y = horizon + (h-horizon) * (f*f);
+    ctx.globalAlpha = 0.12 + 0.65*f;
+    ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(w,y); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+
+  const g = ctx.createLinearGradient(0, horizon-70, 0, horizon+70);
+  g.addColorStop(0,   hexA(C[0], 0));
+  g.addColorStop(0.5, hexA(C[0], .55));
+  g.addColorStop(1,   hexA(C[0], 0));
+  ctx.fillStyle = g; ctx.fillRect(0, horizon-70, w, 140);
+}
+
+function drawPlasma(ctx, t, dt, C, st){
+  const w = ctx.canvas.width, h = ctx.canvas.height;
+  ctx.fillStyle = '#05030a'; ctx.fillRect(0,0,w,h);
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i=0;i<6;i++){
+    const x = w*(0.5 + 0.36*Math.sin(t*0.50 + i*1.3));
+    const y = h*(0.5 + 0.36*Math.cos(t*0.43 + i*2.1));
+    const r = Math.min(w,h) * (0.24 + 0.10*Math.sin(t*0.8 + i));
+    const g = ctx.createRadialGradient(x,y,0,x,y,r);
+    g.addColorStop(0, hexA(C[i%C.length], .55));
+    g.addColorStop(1, hexA(C[i%C.length], 0));
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill();
+  }
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+function drawStarfield(ctx, t, dt, C, st){
+  const w = ctx.canvas.width, h = ctx.canvas.height;
+  ctx.fillStyle = '#03040a'; ctx.fillRect(0,0,w,h);
+  if (!st.stars){
+    st.stars = Array.from({length: 170}, () => ({
+      x: rand(-1,1), y: rand(-1,1), z: Math.random()
+    }));
+  }
+  const cx = w/2, cy = h/2, f = Math.min(w,h)*0.55;
+  for (const s of st.stars){
+    s.z -= dt*0.30;
+    if (s.z <= 0.06){ s.z = 1; s.x = rand(-1,1); s.y = rand(-1,1); }
+    const k = 1/s.z;
+    const x = cx + s.x*f*k, y = cy + s.y*f*k;
+    if (x < -20 || x > w+20 || y < -20 || y > h+20) continue;
+    const r = Math.max(0.4, 1.8*k*0.35);
+    ctx.fillStyle = hexA(C[0], clamp(1.15 - s.z, 0, 1));
+    ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill();
+  }
+}
+
+function drawRain(ctx, t, dt, C, st){
+  const w = ctx.canvas.width, h = ctx.canvas.height;
+  ctx.fillStyle = '#04060c'; ctx.fillRect(0,0,w,h);
+  if (!st.drops){
+    st.drops = Array.from({length: 130}, () => ({
+      x: Math.random()*w, y: Math.random()*h,
+      len: rand(12, 52), sp: rand(240, 700), a: rand(.12, .6)
+    }));
+  }
+  ctx.lineCap = 'round';
+  for (const d of st.drops){
+    d.y += d.sp*dt;
+    d.x += d.sp*dt*0.13;
+    if (d.y > h + d.len){ d.y = -d.len; d.x = Math.random()*w; }
+    if (d.x > w) d.x -= w;
+    ctx.strokeStyle = hexA(C[1 % C.length], d.a*0.7);
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(d.x, d.y);
+    ctx.lineTo(d.x - d.len*0.13, d.y - d.len);
+    ctx.stroke();
+  }
+}
+
+function drawBokeh(ctx, t, dt, C, st){
+  const w = ctx.canvas.width, h = ctx.canvas.height;
+  ctx.fillStyle = '#06050a'; ctx.fillRect(0,0,w,h);
+  if (!st.b){
+    st.b = Array.from({length: 34}, () => ({
+      x: Math.random()*w, y: Math.random()*h,
+      r: rand(22, 110),
+      vx: rand(-20,20), vy: rand(-20,20),
+      a: rand(.05, .24), c: Math.floor(Math.random()*4)
+    }));
+  }
+  ctx.globalCompositeOperation = 'lighter';
+  for (const b of st.b){
+    b.x += b.vx*dt; b.y += b.vy*dt;
+    if (b.x < -b.r) b.x = w + b.r;
+    if (b.x > w + b.r) b.x = -b.r;
+    if (b.y < -b.r) b.y = h + b.r;
+    if (b.y > h + b.r) b.y = -b.r;
+    const col = C[b.c % C.length];
+    const g = ctx.createRadialGradient(b.x,b.y,0,b.x,b.y,b.r);
+    g.addColorStop(0,   hexA(col, b.a));
+    g.addColorStop(0.6, hexA(col, b.a*0.35));
+    g.addColorStop(1,   hexA(col, 0));
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(b.x,b.y,b.r,0,Math.PI*2); ctx.fill();
+  }
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+function drawNebula(ctx, t, dt, C, st){
+  const w = ctx.canvas.width, h = ctx.canvas.height;
+  ctx.fillStyle = '#04030b'; ctx.fillRect(0,0,w,h);
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i=0;i<8;i++){
+    const x = w*(0.5 + 0.44*Math.sin(t*0.11 + i*2.2));
+    const y = h*(0.5 + 0.44*Math.cos(t*0.09 + i*1.6));
+    const r = Math.min(w,h) * (0.30 + 0.14*Math.sin(t*0.2 + i*0.9));
+    const g = ctx.createRadialGradient(x,y,0,x,y,r);
+    g.addColorStop(0,    hexA(C[i%C.length], .30));
+    g.addColorStop(0.45, hexA(C[(i+1)%C.length], .12));
+    g.addColorStop(1,    hexA(C[i%C.length], 0));
+    ctx.fillStyle = g; ctx.fillRect(0,0,w,h);
+  }
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+function drawCircuit(ctx, t, dt, C, st){
+  const w = ctx.canvas.width, h = ctx.canvas.height;
+  ctx.fillStyle = '#03060a'; ctx.fillRect(0,0,w,h);
+  const cell = Math.max(46, Math.min(w,h)/13);
+  const cols = Math.ceil(w/cell)+1, rows = Math.ceil(h/cell)+1;
+  if (!st.segs){
+    st.segs = Array.from({length: 100}, () => ({
+      cx: Math.floor(Math.random()*cols),
+      cy: Math.floor(Math.random()*rows),
+      dir: Math.floor(Math.random()*4),
+      len: 1 + Math.floor(Math.random()*3),
+      ph: Math.random()*Math.PI*2
+    }));
+  }
+  const DX = [1,0,-1,0], DY = [0,1,0,-1];
+  ctx.lineCap = 'round';
+  for (const s of st.segs){
+    const x0 = s.cx*cell, y0 = s.cy*cell;
+    const x1 = x0 + DX[s.dir]*cell*s.len;
+    const y1 = y0 + DY[s.dir]*cell*s.len;
+    const pulse = .25 + .65*(.5 + .5*Math.sin(t*1.7 + s.ph));
+    ctx.strokeStyle = hexA(C[1 % C.length], pulse);
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x1,y1); ctx.stroke();
+    ctx.fillStyle = hexA(C[0], pulse);
+    ctx.beginPath(); ctx.arc(x0,y0,2.6,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x1,y1,2.6,0,Math.PI*2); ctx.fill();
+  }
+}
+
+function drawVortex(ctx, t, dt, C, st){
+  const w = ctx.canvas.width, h = ctx.canvas.height;
+  ctx.fillStyle = '#05040a'; ctx.fillRect(0,0,w,h);
+  const cx = w/2, cy = h/2;
+  const R = Math.hypot(w,h) * 0.56;
+  ctx.lineCap = 'round';
+  for (let i=0;i<44;i++){
+    const k   = i/44;
+    const rad = R * (0.10 + k*0.98);
+    const a0  = t * (0.35 + k*1.9) + i*0.7;
+    const span= 0.45 + k*1.25;
+    ctx.strokeStyle = hexA(C[i % C.length], 0.09 + 0.38*(1-k));
+    ctx.lineWidth = 1 + k*5;
+    ctx.beginPath();
+    ctx.arc(cx, cy, rad, a0, a0 + span);
+    ctx.stroke();
+  }
+}
+
+function drawMesh(ctx, t, dt, C, st){
+  const w = ctx.canvas.width, h = ctx.canvas.height;
+  ctx.fillStyle = '#04050b'; ctx.fillRect(0,0,w,h);
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i=0;i<5;i++){
+    const x = w*(0.5 + 0.42*Math.sin(t*0.21 + i*1.9));
+    const y = h*(0.5 + 0.42*Math.cos(t*0.17 + i*2.7));
+    const r = Math.min(w,h) * (0.46 + 0.16*Math.sin(t*0.33 + i));
+    const g = ctx.createRadialGradient(x,y,0,x,y,r);
+    g.addColorStop(0,    hexA(C[i % C.length], .34));
+    g.addColorStop(0.55, hexA(C[(i+1) % C.length], .12));
+    g.addColorStop(1,    hexA(C[i % C.length], 0));
+    ctx.fillStyle = g; ctx.fillRect(0,0,w,h);
+  }
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+/* ============================================================
+   3. Background registry + state
+   ============================================================ */
+const BACKGROUNDS = [
+  { id: 1,  name: 'Aurora',    palette: 'aurora', draw: drawAurora,    enabled: true, custom: null },
+  { id: 2,  name: 'Waves',     palette: 'ocean',  draw: drawWaves,     enabled: true, custom: null },
+  { id: 3,  name: 'Particles', palette: 'neon',   draw: drawParticles, enabled: true, custom: null },
+  { id: 4,  name: 'Grid',      palette: 'neon',   draw: drawGrid,      enabled: true, custom: null },
+  { id: 5,  name: 'Plasma',    palette: 'sunset', draw: drawPlasma,    enabled: true, custom: null },
+  { id: 6,  name: 'Starfield', palette: 'ice',    draw: drawStarfield, enabled: true, custom: null },
+  { id: 7,  name: 'Rain',      palette: 'ocean',  draw: drawRain,      enabled: true, custom: null },
+  { id: 8,  name: 'Bokeh',     palette: 'ember',  draw: drawBokeh,     enabled: true, custom: null },
+  { id: 9,  name: 'Nebula',    palette: 'aurora', draw: drawNebula,    enabled: true, custom: null },
+  { id: 10, name: 'Circuit',   palette: 'forest', draw: drawCircuit,   enabled: true, custom: null },
+  { id: 11, name: 'Vortex',    palette: 'neon',   draw: drawVortex,    enabled: true, custom: null },
+  { id: 12, name: 'Mesh',      palette: 'sunset', draw: drawMesh,      enabled: true, custom: null },
+];
+
+const state = {
+  activeId: 1,
+  backgrounds: BACKGROUNDS,
+
+  // morph
+  morphEnabled: true,
+  morphDuration: 1.4,      // seconds for the cross-fade
+  morphHold: 8,            // seconds to hold before next in a morph queue
+  morphQueue: [],
+  morphIdx: 0,
+  morphTimer: 0,
+
+  // lyrics
+  lyrics: {
+    enabled: true,
+    style: 'blur',
+    duration: 900,         // ms dissolve
+    hold: 4200             // ms visible
+  },
+
+  // render / performance
+  perf: {
+    overlay: false,
+    quality: 'high',       // low | medium | high | ultra
+    fpsLimit: 60,          // 0 = uncapped
+    reduceMotion: false
+  }
+};
+
+const getBg   = id => state.backgrounds.find(b => b.id === id);
+const activeBg= () => getBg(state.activeId) || state.backgrounds[0];
+const colorsOf= bg => bg.custom || PALETTES[bg.palette] || PALETTES.aurora;
+
+/* ============================================================
+   4. Renderer (two stacked canvases for cross-fade morphing)
+   ============================================================ */
+const layerA = { canvas: $('bgA'), ctx: $('bgA').getContext('2d'), bgId: 1, state: {} };
+const layerB = { canvas: $('bgB'), ctx: $('bgB').getContext('2d'), bgId: 1, state: {}, opacity: 0 };
+layerB.canvas.style.opacity = '0';
+
+let transition = null;   // { t, dur }
+
+const QUALITY = { low: .5, medium: .75, high: 1, ultra: 1 };
+
+function resize(){
+  let s = QUALITY[state.perf.quality] ?? 1;
+  if (state.perf.quality === 'ultra') s = Math.min(2, window.devicePixelRatio || 1);
+  const w = window.innerWidth, h = window.innerHeight;
+  for (const l of [layerA, layerB]){
+    l.canvas.width  = Math.max(1, Math.round(w * s));
+    l.canvas.height = Math.max(1, Math.round(h * s));
+  }
+}
+window.addEventListener('resize', resize);
+
+function renderLayer(layer, t, dt){
+  const bg = getBg(layer.bgId);
+  if (!bg) return;
+  bg.draw(layer.ctx, t, dt, colorsOf(bg), layer.state);
+}
+
+function snapTo(id){
+  layerA.bgId = id;
+  layerA.state = {};
+  layerB.canvas.style.opacity = '0';
+  layerB.opacity = 0;
+  transition = null;
+}
+function startMorphTo(id){
+  if (state.perf.reduceMotion || state.morphDuration <= 0.01){ snapTo(id); return; }
+  layerB.bgId = id;
+  layerB.state = {};
+  layerB.canvas.style.opacity = '0';
+  layerB.opacity = 0;
+  transition = { t: 0, dur: state.morphDuration };
+}
+
+function setBackground(id, opts = {}){
+  const bg = getBg(id);
+  if (!bg){ return; }
+  if (!bg.enabled){ toast(`Background ${id} is disabled`); return; }
+
+  if (!opts.fromQueue){
+    state.morphQueue = [];
+    state.morphIdx = 0;
+    state.morphTimer = 0;
+  }
+  state.activeId = id;
+  updateHud();
+
+  const doMorph = state.morphEnabled && opts.morph !== false;
+  if (doMorph) startMorphTo(id); else snapTo(id);
+}
+
+/* ---- main loop ---- */
+let lastT = performance.now();
+let lastRender = 0;
+let tSec = 0;
+let fpsAccum = 0, fpsFrames = 0, fpsShown = 0;
+const perfEl = $('perf');
+
+function loop(now){
+  requestAnimationFrame(loop);
+
+  const minInterval = state.perf.fpsLimit > 0 ? 1000 / state.perf.fpsLimit : 0;
+  if (now - lastRender < minInterval - 0.5) return;
+
+  let dt = (now - lastT) / 1000;
+  lastT = now; lastRender = now;
+  dt = Math.min(0.1, dt);
+  tSec += dt;
+
+  /* --- fps meter --- */
+  fpsAccum += dt; fpsFrames++;
+  if (fpsAccum >= 0.5){
+    fpsShown = Math.round(fpsFrames / fpsAccum);
+    fpsAccum = 0; fpsFrames = 0;
+    if (state.perf.overlay){
+      perfEl.innerHTML =
+        `FPS ${fpsShown}<br>` +
+        `QUALITY ${state.perf.quality.toUpperCase()}<br>` +
+        `LIMIT ${state.perf.fpsLimit || '∞'}<br>` +
+        `BG ${state.activeId} · ${activeBg().name}`;
+    }
+  }
+
+  /* --- morph queue advance --- */
+  if (state.morphQueue.length > 1){
+    state.morphTimer += dt;
+    if (state.morphTimer >= state.morphHold){
+      state.morphTimer = 0;
+      state.morphIdx = (state.morphIdx + 1) % state.morphQueue.length;
+      setBackground(state.morphQueue[state.morphIdx], { morph: true, fromQueue: true });
+    }
+  }
+
+  /* --- transition animation --- */
+  if (transition){
+    transition.t += dt / transition.dur;
+    const k = Math.min(1, transition.t);
+    const e = k*k*(3 - 2*k);            // smoothstep
+    layerB.opacity = e;
+    layerB.canvas.style.opacity = String(e);
+    if (k >= 1){
+      layerA.bgId = layerB.bgId;
+      layerA.state = layerB.state;
+      layerB.opacity = 0;
+      layerB.canvas.style.opacity = '0';
+      transition = null;
+    }
+  }
+
+  renderLayer(layerA, tSec, dt);
+  if (layerB.opacity > 0.001) renderLayer(layerB, tSec, dt);
+}
+
+/* ============================================================
+   5. Lyrics (dissolving text)
+   ============================================================ */
+const lyricsEl = $('lyrics');
+const LYRIC_LINES = [
+  'the light dissolves into sound',
+  'we are the echoes of a fading signal',
+  'hold the moment — let it blur',
+  'every colour has a memory',
+  'static blooms across the quiet',
+  'nothing here is permanent',
+  'and the frame forgets itself',
+  'a soft machine of drifting hues',
+];
+let lyricIdx = 0;
+let lyricHoldTimer = null;
+let lyricDissolveTimer = null;
+
+function applyLyricConfig(){
+  lyricsEl.dataset.style = state.lyrics.style;
+  lyricsEl.style.setProperty('--ld', state.lyrics.duration + 'ms');
+  lyricsEl.style.display = state.lyrics.enabled ? 'block' : 'none';
+}
+
+function scheduleLyric(){
+  clearTimeout(lyricHoldTimer);
+  clearTimeout(lyricDissolveTimer);
+  if (!state.lyrics.enabled){ lyricsEl.style.display = 'none'; return; }
+
+  lyricsEl.style.display = 'block';
+  lyricsEl.classList.remove('dissolve');
+
+  lyricHoldTimer = setTimeout(() => {
+    lyricsEl.classList.add('dissolve');
+    lyricDissolveTimer = setTimeout(() => {
+      lyricIdx = (lyricIdx + 1) % LYRIC_LINES.length;
+      lyricsEl.textContent = LYRIC_LINES[lyricIdx];
+      lyricsEl.classList.remove('dissolve');
+      scheduleLyric();
+    }, state.lyrics.duration + 40);
+  }, state.lyrics.hold);
+}
+
+function nextLyric(){
+  clearTimeout(lyricHoldTimer);
+  clearTimeout(lyricDissolveTimer);
+  lyricsEl.classList.add('dissolve');
+  lyricDissolveTimer = setTimeout(() => {
+    lyricIdx = (lyricIdx + 1) % LYRIC_LINES.length;
+    lyricsEl.textContent = LYRIC_LINES[lyricIdx];
+    lyricsEl.classList.remove('dissolve');
+    scheduleLyric();
+  }, state.lyrics.duration + 40);
+}
+
+/* ============================================================
+   6. HUD / toast
+   ============================================================ */
+const hudEl = $('hud');
+function updateHud(){
+  const bg = activeBg();
+  hudEl.textContent = `Background ${bg.id} · ${bg.name}` + (state.morphQueue.length > 1 ? ' · morphing' : '');
+}
+
+const toastEl = $('toast');
+let toastTimer = null;
+function toast(msg){
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1700);
+}
+
+/* ============================================================
+   7. Fullscreen helpers
+   ============================================================ */
+const supportsMultiScreen = 'getScreenDetails' in window;
+
+function toggleWindowFullscreen(){
+  const el = document.documentElement;
+  if (!document.fullscreenElement){
+    el.requestFullscreen?.().catch(() => toast('Fullscreen blocked by browser'));
+  } else {
+    document.exitFullscreen?.();
+  }
+}
+
+async function fullscreenAllWindows(){
+  if (!supportsMultiScreen){ toast('Multi-screen windows API not supported'); return; }
+  try{
+    const details = await window.getScreenDetails();
+    let opened = 0;
+    for (const s of details.screens){
+      const left = s.availLeft + s.availWidth/2 - 640;
+      const top  = s.availTop  + s.availHeight/2 - 360;
+      const win = window.open(
+        location.href,
+        '_blank',
+        `popup=yes,left=${Math.round(left)},top=${Math.round(top)},width=1280,height=720`
+      );
+      if (win){
+        opened++;
+        try{ win.moveTo(s.availLeft, s.availTop); }catch(_){}
+      }
+    }
+    toast(`Opened ${opened} fullscreen window(s) across ${details.screens.length} screen(s)`);
+  } catch(err){
+    toast('Permission denied for multi-screen access');
+  }
+}
+
+/* ============================================================
+   8. Context-menu engine
+   ============================================================ */
+const menuRoot = $('menuRoot');
+let openMenus = [];   // openMenus[depth] = element
+
+function closeFromDepth(depth){
+  while (openMenus.length > depth){
+    const el = openMenus.pop();
+    if (el && el.parentNode) el.parentNode.removeChild(el);
+  }
+}
+function closeAllMenus(){ closeFromDepth(0); }
+
+function openMenuAt(items, x, y, depth, flipAnchor){
+  closeFromDepth(depth);
+
+  const el = document.createElement('div');
+  el.className = 'ctx-menu';
+  el.style.visibility = 'hidden';
+  el.style.left = '0px';
+  el.style.top  = '0px';
+
+  buildItems(el, items, depth);
+  menuRoot.appendChild(el);
+  openMenus[depth] = el;
+
+  const r = el.getBoundingClientRect();
+  let px = x, py = y;
+
+  if (px + r.width > window.innerWidth - 8){
+    if (typeof flipAnchor === 'number') px = flipAnchor - r.width - 2;
+    else px = window.innerWidth - r.width - 8;
+  }
+  if (px < 8) px = 8;
+
+  if (py + r.height > window.innerHeight - 8){
+    py = window.innerHeight - r.height - 8;
+  }
+  if (py < 8) py = 8;
+
+  el.style.left = px + 'px';
+  el.style.top  = py + 'px';
+  el.style.visibility = 'visible';
+  return el;
+}
+
+function buildItems(container, items, depth){
+  for (const item of items){
+    if (item.sep){
+      const s = document.createElement('div');
+      s.className = 'ctx-sep';
+      container.appendChild(s);
+      continue;
+    }
+
+    const row = document.createElement('div');
+    row.className = 'ctx-item' + (item.disabled ? ' disabled' : '');
+
+    const icon = document.createElement('span');
+    icon.className = 'ctx-icon';
+    icon.textContent = item.icon || '';
+    row.appendChild(icon);
+
+    const label = document.createElement('span');
+    label.className = 'ctx-label';
+    label.textContent = item.label;
+    row.appendChild(label);
+
+    if (item.note){
+      const n = document.createElement('span');
+      n.className = 'ctx-note';
+      n.textContent = item.note;
+      row.appendChild(n);
+    }
+
+    if (item.type === 'checkbox'){
+      const chk = document.createElement('span');
+      chk.className = 'ctx-check';
+      chk.textContent = item.checked ? '✓' : '';
+      row.appendChild(chk);
+    }
+
+    if (item.submenu){
+      const arrow = document.createElement('span');
+      arrow.className = 'ctx-arrow';
+      arrow.textContent = '›';
+      row.appendChild(arrow);
+    }
+
+    /* ---- hover: open / close submenu ---- */
+    row.addEventListener('mouseenter', () => {
+      if (item.disabled){ closeFromDepth(depth + 1); return; }
+      if (item.submenu){
+        const sub = typeof item.submenu === 'function' ? item.submenu() : item.submenu;
+        const rect = row.getBoundingClientRect();
+        openMenuAt(sub, rect.right + 2, rect.top - 6, depth + 1, rect.left);
+      } else {
+        closeFromDepth(depth + 1);
+      }
+    });
+
+    /* ---- click ---- */
+    row.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (item.disabled) return;
+
+      if (item.type === 'checkbox'){
+        const next = !item.checked;
+        item.checked = next;
+        const chk = row.querySelector('.ctx-check');
+        if (chk) chk.textContent = next ? '✓' : '';
+        if (typeof item.action === 'function') item.action(next);
+        return;   // keep menu open so several toggles can be flipped
+      }
+
+      if (item.submenu){
+        const sub = typeof item.submenu === 'function' ? item.submenu() : item.submenu;
+        const rect = row.getBoundingClientRect();
+        openMenuAt(sub, rect.right + 2, rect.top - 6, depth + 1, rect.left);
+        return;
+      }
+
+      closeAllMenus();
+      if (typeof item.action === 'function') item.action();
+    });
+
+    container.appendChild(row);
+  }
+}
+
+/* ============================================================
+   9. Menu definitions (multi-level, lazily built)
+   ============================================================ */
+
+/* ---- root ---- */
+function buildRootMenu(){
+  return [
+    { label: 'Background', icon: '🖼', submenu: buildBackgroundMenu },
+    { label: 'Morph',      icon: '🌀', submenu: buildMorphMenu },
+    { label: 'Colors',     icon: '🎨', submenu: buildColorsMenu },
+    { label: 'Lyrics',     icon: '🎤', submenu: buildLyricsMenu },
+    { label: 'Render',     icon: '⚡', submenu: buildRenderMenu },
+    { label: 'Display',    icon: '🖥', submenu: buildDisplayMenu },
+    { sep: true },
+    { label: 'Reset Everything', icon: '↺', action: resetEverything },
+  ];
+}
+
+/* ---- Background ---- */
+function buildBackgroundMenu(){
+  const items = [
+    { label: 'Random (from enabled)', icon: '🎲', action: () => randomBackground(false) },
+    { label: 'Random + Morph', icon: '🎲', submenu: () => [1,2,3,4,5].map(n => ({
+        label: `${n} background${n > 1 ? 's' : ''}`,
+        icon: '🌀',
+        action: () => randomMorph(n)
+      }))
+    },
+    { sep: true },
+  ];
+
+  for (const bg of state.backgrounds){
+    items.push({
+      label: `Background ${bg.id} — ${bg.name}`,
+      icon: bg.enabled ? '●' : '○',
+      note: bg.id === state.activeId ? 'active' : '',
+      submenu: () => buildSingleBackgroundMenu(bg.id)
+    });
+  }
+
+  items.push({ sep: true });
+  items.push({
+    label: 'Enable All', icon: '✅',
+    action: () => { state.backgrounds.forEach(b => b.enabled = true); toast('All backgrounds enabled'); }
+  });
+  items.push({
+    label: 'Disable All', icon: '⛔',
+    action: () => { state.backgrounds.forEach(b => b.enabled = false); toast('All backgrounds disabled'); }
+  });
+  items.push({
+    label: 'Restore Defaults', icon: '↺',
+    action: () => {
+      state.backgrounds.forEach(b => { b.enabled = true; b.custom = null; });
+      toast('Backgrounds restored');
+    }
+  });
+
+  return items;
+}
+
+/* ---- Single background (level 2) ---- */
+function buildSingleBackgroundMenu(id){
+  const bg = getBg(id);
+  const items = [];
+
+  if (bg.enabled){
+    items.push({
+      label: `Disable Background ${id}`, icon: '⛔',
+      action: () => { bg.enabled = false; toast(`Background ${id} disabled`); }
+    });
+  } else {
+    items.push({
+      label: `Enable Background ${id}`, icon: '✅',
+      action: () => { bg.enabled = true; toast(`Background ${id} enabled`); }
+    });
+  }
+
+  items.push({ sep: true });
+
+  items.push({
+    label: `Select Background ${id}`, icon: '▶',
+    disabled: !bg.enabled,
+    action: () => setBackground(id, { morph: false })
+  });
+  items.push({
+    label: `Select with Morph`, icon: '🌀',
+    disabled: !bg.enabled,
+    action: () => setBackground(id, { morph: true })
+  });
+
+  items.push({ sep: true });
+
+  /* level 3: per-background color */
+  items.push({
+    label: 'Color', icon: '🎨',
+    submenu: () => buildColorsMenuFor(id)
+  });
+
+  /* level 3: morph settings */
+  items.push({
+    label: 'Morph Settings', icon: '🌀',
+    submenu: buildMorphMenu
+  });
+
+  /* level 3: quick random morph starting from this one */
+  items.push({
+    label: 'Morph Chain…', icon: '⛓',
+    submenu: () => [2,3,4,5].map(n => ({
+      label: `${n} random backgrounds`,
+      action: () => {
+        randomMorph(n, id);
+      }
+    }))
+  });
+
+  return items;
+}
+
+/* ---- Colors ---- */
+function buildColorsMenu(){
+  return buildColorsMenuFor(state.activeId);
+}
+
+function buildColorsMenuFor(id){
+  const bg = getBg(id) || activeBg();
+  const paletteItems = Object.keys(PALETTES).map(key => ({
+    label: key.charAt(0).toUpperCase() + key.slice(1),
+    icon: '◈',
+    type: 'checkbox',
+    checked: !bg.custom && bg.palette === key,
+    action: () => { bg.palette = key; bg.custom = null; toast(`${bg.name} → ${key} palette`); }
+  }));
+
+  const swatches = ['#ff0055','#00ffaa','#ffcc00','#3399ff','#ffffff','#ff8800','#b026ff','#00e0ff'];
+
+  return [
+    { label: `Palette — ${bg.name}`, icon: '◈', submenu: () => paletteItems },
+    {
+      label: 'Custom Swatch', icon: '🎨',
+      submenu: () => swatches.map(c => ({
+        label: c,
+        icon: '■',
+        action: () => {
+          bg.custom = [c, shift(c, 0.65), shift(c, 1.35), '#ffffff'];
+          toast(`${bg.name} → custom ${c}`);
+        }
+      }))
+    },
+    { sep: true },
+    {
+      label: 'Clear Custom Color', icon: '⌫',
+      disabled: !bg.custom,
+      action: () => { bg.custom = null; toast('Custom color cleared'); }
+    },
+    {
+      label: 'Apply Palette to All', icon: '⇉',
+      submenu: () => Object.keys(PALETTES).map(key => ({
+        label: key.charAt(0).toUpperCase() + key.slice(1),
+        action: () => {
+          state.backgrounds.forEach(b => { b.palette = key; b.custom = null; });
+          toast(`All backgrounds → ${key}`);
+        }
+      }))
+    }
+  ];
+}
+
+/* ---- Morph ---- */
+function buildMorphMenu(){
+  const speeds = [
+    { label: 'Slow (3.0s)',   v: 3.0 },
+    { label: 'Normal (1.4s)', v: 1.4 },
+    { label: 'Fast (0.6s)',   v: 0.6 },
+    { label: 'Instant',       v: 0 },
+  ];
+  const holds = [
+    { label: '3 seconds',  v: 3 },
+    { label: '6 seconds',  v: 6 },
+    { label: '8 seconds',  v: 8 },
+    { label: '15 seconds', v: 15 },
+    { label: '30 seconds', v: 30 },
+  ];
+
+  return [
+    {
+      label: 'Enable Morph', icon: '🌀', type: 'checkbox',
+      checked: state.morphEnabled,
+      action: v => { state.morphEnabled = v; toast(`Morph ${v ? 'enabled' : 'disabled'}`); }
+    },
+    { sep: true },
+    {
+      label: 'Morph Speed', icon: '⏱',
+      submenu: () => speeds.map(s => ({
+        label: s.label,
+        type: 'checkbox',
+        checked: Math.abs(state.morphDuration - s.v) < 0.001,
+        action: () => { state.morphDuration = s.v; }
+      }))
+    },
+    {
+      label: 'Hold Time', icon: '⏳',
+      submenu: () => holds.map(s => ({
+        label: s.label,
+        type: 'checkbox',
+        checked: state.morphHold === s.v,
+        action: () => { state.morphHold = s.v; }
+      }))
+    },
+    { sep: true },
+    {
+      label: 'Morph to Random Now', icon: '🎲',
+      action: () => randomBackground(true)
+    },
+    {
+      label: 'Stop Morph Queue', icon: '⏹',
+      disabled: state.morphQueue.length <= 1,
+      action: () => {
+        state.morphQueue = [];
+        state.morphTimer = 0;
+        toast('Morph queue stopped');
+      }
+    }
+  ];
+}
+
+/* ---- Lyrics ---- */
+function buildLyricsMenu(){
+  const styles = [
+    { label: 'Blur',           v: 'blur' },
+    { label: 'Fade',           v: 'fade' },
+    { label: 'Letter Scatter', v: 'scatter' },
+    { label: 'Rise',           v: 'rise' },
+  ];
+  const speeds = [
+    { label: 'Slow (1600ms)',   v: 1600 },
+    { label: 'Normal (900ms)',  v: 900 },
+    { label: 'Fast (400ms)',    v: 400 },
+    { label: 'Snap (120ms)',    v: 120 },
+  ];
+
+  return [
+    {
+      label: 'Dissolving Lyrics', icon: '🎤', type: 'checkbox',
+      checked: state.lyrics.enabled,
+      action: v => {
+        state.lyrics.enabled = v;
+        applyLyricConfig();
+        if (v) scheduleLyric(); else { clearTimeout(lyricHoldTimer); clearTimeout(lyricDissolveTimer); }
+        toast(`Lyrics ${v ? 'on' : 'off'}`);
+      }
+    },
+    { sep: true },
+    {
+      label: 'Dissolve Style', icon: '✨',
+      submenu: () => styles.map(s => ({
+        label: s.label,
+        type: 'checkbox',
+        checked: state.lyrics.style === s.v,
+        action: () => { state.lyrics.style = s.v; applyLyricConfig(); }
+      }))
+    },
+    {
+      label: 'Dissolve Speed', icon: '⏱',
+      submenu: () => speeds.map(s => ({
+        label: s.label,
+        type: 'checkbox',
+        checked: state.lyrics.duration === s.v,
+        action: () => { state.lyrics.duration = s.v; applyLyricConfig(); }
+      }))
+    },
+    {
+      label: 'Hold Time', icon: '⏳',
+      submenu: () => [
+        { label: '2 seconds',  v: 2000 },
+        { label: '4 seconds',  v: 4200 },
+        { label: '8 seconds',  v: 8000 },
+      ].map(s => ({
+        label: s.label,
+        type: 'checkbox',
+        checked: state.lyrics.hold === s.v,
+        action: () => { state.lyrics.hold = s.v; scheduleLyric(); }
+      }))
+    },
+    { sep: true },
+    { label: 'Next Line Now', icon: '⏭', disabled: !state.lyrics.enabled, action: nextLyric }
+  ];
+}
+
+/* ---- Render / Performance ---- */
+function buildRenderMenu(){
+  const qualities = [
+    { label: 'Low (0.5×)',       v: 'low' },
+    { label: 'Medium (0.75×)',   v: 'medium' },
+    { label: 'High (1×)',        v: 'high' },
+    { label: 'Ultra (device ×)', v: 'ultra' },
+  ];
+  const limits = [
+    { label: '30 fps',   v: 30 },
+    { label: '60 fps',   v: 60 },
+    { label: '120 fps',  v: 120 },
+    { label: 'Uncapped', v: 0 },
+  ];
+
+  return [
+    {
+      label: 'Render Performance Overlay', icon: '📊', type: 'checkbox',
+      checked: state.perf.overlay,
+      action: v => {
+        state.perf.overlay = v;
+        perfEl.style.display = v ? 'block' : 'none';
+        if (!v) perfEl.innerHTML = '';
+      }
+    },
+    { sep: true },
+    {
+      label: 'Render Quality', icon: '🎚',
+      submenu: () => qualities.map(q => ({
+        label: q.label,
+        type: 'checkbox',
+        checked: state.perf.quality === q.v,
+        action: () => {
+          state.perf.quality = q.v;
+          resize();
+          toast(`Quality → ${q.v}`);
+        }
+      }))
+    },
+    {
+      label: 'FPS Limit', icon: '🎯',
+      submenu: () => limits.map(l => ({
+        label: l.label,
+        type: 'checkbox',
+        checked: state.perf.fpsLimit === l.v,
+        action: () => { state.perf.fpsLimit = l.v; }
+      }))
+    },
+    { sep: true },
+    {
+      label: 'Reduce Motion', icon: '🧘', type: 'checkbox',
+      checked: state.perf.reduceMotion,
+      action: v => { state.perf.reduceMotion = v; }
+    },
+    {
+      label: 'Force Repaint', icon: '🔄',
+      action: () => { resize(); toast('Repaint forced'); }
+    }
+  ];
+}
+
+/* ---- Display ---- */
+function buildDisplayMenu(){
+  return [
+    {
+      label: 'Full Screen — This Window', icon: '⛶',
+      action: toggleWindowFullscreen
+    },
+    {
+      label: 'Full Screen — All Windows', icon: '🖥',
+      disabled: !supportsMultiScreen,
+      note: supportsMultiScreen ? '' : 'unsupported',
+      action: fullscreenAllWindows
+    },
+    { sep: true },
+    {
+      label: 'Exit Full Screen', icon: '⤢',
+      disabled: !document.fullscreenElement,
+      action: () => document.exitFullscreen?.()
+    },
+    { sep: true },
+    {
+      label: 'Multi-Screen API', icon: 'ℹ',
+      disabled: true,
+      note: supportsMultiScreen ? 'available' : 'n/a'
+    }
+  ];
+}
+
+/* ============================================================
+   10. Actions
+   ============================================================ */
+function randomBackground(morph){
+  const enabled = state.backgrounds.filter(b => b.enabled);
+  if (!enabled.length){ toast('No backgrounds enabled'); return; }
+  const bg = pick(enabled);
+  setBackground(bg.id, { morph });
+  toast(`🎲 ${bg.name}`);
+}
+
+function randomMorph(n, seedId){
+  const enabled = state.backgrounds.filter(b => b.enabled);
+  if (!enabled.length){ toast('No backgrounds enabled'); return; }
+
+  const queue = [];
+  if (seedId) queue.push(seedId);
+  while (queue.length < n){
+    queue.push(pick(enabled).id);
+  }
+
+  state.morphQueue = queue;
+  state.morphIdx = 0;
+  state.morphTimer = 0;
+
+  setBackground(queue[0], { morph: true, fromQueue: true });
+  toast(`Random + Morph · ${n} background${n > 1 ? 's' : ''}`);
+}
+
+function resetEverything(){
+  state.backgrounds.forEach(b => {
+    b.enabled = true;
+    b.custom = null;
+    b.palette = BACKGROUNDS.find(x => x.id === b.id).palette;
+  });
+  state.morphEnabled = true;
+  state.morphDuration = 1.4;
+  state.morphHold = 8;
+  state.morphQueue = [];
+  state.morphTimer = 0;
+
+  state.lyrics.enabled = true;
+  state.lyrics.style = 'blur';
+  state.lyrics.duration = 900;
+  state.lyrics.hold = 4200;
+  applyLyricConfig();
+  scheduleLyric();
+
+  state.perf.overlay = false;
+  state.perf.quality = 'high';
+  state.perf.fpsLimit = 60;
+  state.perf.reduceMotion = false;
+  perfEl.style.display = 'none';
+  perfEl.innerHTML = '';
+
+  resize();
+  setBackground(1, { morph: false });
+  toast('Everything reset');
+}
+
+/* ============================================================
+   11. Wiring up
+   ============================================================ */
+document.addEventListener('contextmenu', (e) => {
+  e.preventDefault();
+  const hint = $('hint');
+  if (hint) hint.style.opacity = '0';
+
+  closeAllMenus();
+  openMenuAt(buildRootMenu(), e.clientX, e.clientY, 0);
+});
+
+document.addEventListener('mousedown', (e) => {
+  if (!e.target.closest || !e.target.closest('.ctx-menu')){
+    closeAllMenus();
+  }
+}, true);
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeAllMenus();
+});
+
+window.addEventListener('blur', closeAllMenus);
+window.addEventListener('resize', closeAllMenus);
+
+/* ============================================================
+   12. Boot
+   ============================================================ */
+resize();
+applyLyricConfig();
+lyricsEl.textContent = LYRIC_LINES[0];
+scheduleLyric();
+snapTo(1);
+updateHud();
+requestAnimationFrame(loop);
+
+/* fade the hint away after a while */
+setTimeout(() => {
+  const hint = $('hint');
+  if (hint) hint.style.opacity = '0';
+}, 9000);
+</script>
+</body>
+</html>

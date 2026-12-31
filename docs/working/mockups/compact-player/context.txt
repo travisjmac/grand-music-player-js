@@ -1,0 +1,67 @@
+  const context=document.createElement('div');
+  context.id='player-context';
+  context.hidden=true;
+  context.setAttribute('role','group');
+  context.setAttribute('aria-label','Player controls');
+  context.innerHTML='<button class="ctx-format" aria-expanded="false" aria-controls="formats">Player format <span>›</span></button><div id="formats" hidden></div><button class="ctx-play">Play</button><button class="ctx-mute">Mute</button>';
+  document.body.append(context);
+  const format=context.querySelector('.ctx-format'),sub=context.querySelector('#formats');
+  let origin;
+  function dismiss(restore=false){
+    if(context.hidden)return;
+    context.hidden=true;
+    if(restore)origin?.focus({preventScroll:true});
+  }
+  function clampMenu(){
+    context.style.left=Math.max(5,Math.min(innerWidth-context.offsetWidth-6,parseFloat(context.style.left)))+'px';
+    context.style.top=Math.max(5,Math.min(innerHeight-context.offsetHeight-6,parseFloat(context.style.top)))+'px';
+  }
+  function formats(open){
+    sub.hidden=!open;
+    format.setAttribute('aria-expanded',String(open));
+    clampMenu();
+  }
+  modes.forEach((mode,i)=>{
+    const option=document.createElement('button');
+    option.textContent=menu.children[i].textContent;
+    option.onclick=()=>{dismiss();swap(mode);btn.focus({preventScroll:true})};
+    sub.append(option);
+  });
+  format.onclick=()=>formats(sub.hidden);
+  context.querySelector('.ctx-play').onclick=()=>{
+    dismiss(true);
+    sections.find(sec=>!sec.hidden).querySelector('.toggle,.play').click();
+  };
+  context.querySelector('.ctx-mute').onclick=()=>{
+    if(!audio.volume){audio.volume=.8;audio.muted=false}
+    else audio.muted=!audio.muted;
+    dismiss(true);
+  };
+  document.addEventListener('contextmenu',e=>{
+    const player=e.target.closest('#flow,.player');
+    if(!player||e.shiftKey||e.target.closest('input,select,a'))return;
+    e.preventDefault();
+    openMenu(false);
+    origin=e.target.closest('button')||btn;
+    context.querySelector('.ctx-play').textContent=audio.paused?'Play':'Pause';
+    context.querySelector('.ctx-mute').textContent=audio.muted||!audio.volume?'Unmute':'Mute';
+    [...sub.children].forEach((option,i)=>option.setAttribute('aria-pressed',String(!sections[i].hidden)));
+    context.hidden=false;
+    const bounds=origin.getBoundingClientRect();
+    context.style.left=(e.clientX||bounds.left)+'px';
+    context.style.top=(e.clientY||bounds.bottom)+'px';
+    formats(false);format.focus({preventScroll:true});
+  });
+  document.addEventListener('pointerdown',e=>{if(!context.contains(e.target))dismiss()});
+  document.addEventListener('focusin',e=>{if(!context.contains(e.target))dismiss()});
+  window.addEventListener('resize',()=>dismiss());
+  context.onkeydown=e=>{
+    if(e.key==='Escape'){e.preventDefault();dismiss(true)}
+    if(e.key==='ArrowRight'&&e.target===format){formats(true);sub.querySelector('[aria-pressed=true]').focus()}
+    if(e.key==='ArrowLeft'){formats(false);format.focus()}
+    if(['ArrowUp','ArrowDown'].includes(e.key)){
+      e.preventDefault();
+      const choices=[...context.querySelectorAll('button')].filter(b=>b.offsetHeight);
+      choices[(choices.indexOf(e.target)+(e.key==='ArrowDown'?1:-1)+choices.length)%choices.length].focus();
+    }
+  };

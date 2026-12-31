@@ -2,9 +2,13 @@
 // Reuse the same small timing file for the playlist reader and playback.
 async function demoText(item) {
   if (!item.url) return '';
+  if (typeof item.lyrics === 'string') return item.lyrics;
   if (item.timedText === undefined) {
-    item.timedText = fetch(item.url.replace(/[.]mp3$/i,'.lrc'))
-      .then(response => response.ok ? response.text() : '')
+    const address = item.url.replace(/[.]mp3(?=$|[?#])/i,'.lrc');
+    if (address === item.url) return '';
+    item.timedText = fetch(address)
+      // Many sites answer a missing file with a web page.
+      .then(response => response.ok && !/html/i.test(response.headers.get('content-type') || '') ? response.text() : '')
       .catch(() => '');
   }
   const text = await item.timedText;
@@ -122,7 +126,7 @@ function setupQueue(picker, openTrack, setArtwork) {
     const body = get('detailBody');
     const site = get('detailSite');
     get('detailHeading').textContent = lyrics ? 'Lyrics' : 'Song info';
-    get('detailSong').textContent = item.track?.songTitle || item.file.name.replace(/[.][^.]+$/, '');
+    get('detailSong').textContent = item.title || item.track?.songTitle || item.file.name.replace(/[.][^.]+$/, '');
     site.hidden = true;
     site.removeAttribute('href');
     body.textContent = 'Loading…';

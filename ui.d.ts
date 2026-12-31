@@ -12,7 +12,8 @@ export interface InterfaceOptions {
  controls?: {playlist?: boolean; settings?: boolean; visualizations?: boolean};
  /** 'auto' conservatively finds main content; an explicit selector takes priority. */
  contentTarget?: 'auto' | (string & {}); contentBackdropOpacity?: number;
- playlist?: Array<{url: string; name?: string; coverUrl?: string; lyrics?: string}>;
+ /** `name` (or `title`) outranks the song's own tags unless it is just the file name. `lyrics` is the text itself: LRC, VTT, SRT or plain. */
+ playlist?: Array<{url: string; name?: string; title?: string; coverUrl?: string; lyrics?: string}>;
  visualizations?: {
    milkdrop?: {enabled?: boolean; mix?: 'solo'|'blend'|'cycle'; preset?: string; mode?: 'manual'|'timer'|'beat'; seconds?: number; beats?: number; morph?: number; order?: 'random'|'next'};
    enabled?: boolean; placement?: 'background' | 'foreground'; background?: object; renderResolution?: string; preset?: string; controls?: Record<string,string|number>};
@@ -25,6 +26,10 @@ export interface MountedPlayer {
  readonly configuration: object;
  readonly contentTarget: HTMLElement | null;
  readonly contentDetectionReason: string;
+ /** Chosen from the content's own text colour. */
+ readonly contentPanelTone: 'dark' | 'light';
+ /** Optional extras that did not load, such as 'GrandFireworks'. Mount again to retry. */
+ readonly unavailable: string[];
  refreshContentTarget(): void;
 }
 export declare function mount(options?: InterfaceOptions): Promise<MountedPlayer>;

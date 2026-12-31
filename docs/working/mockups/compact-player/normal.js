@@ -6,10 +6,12 @@
   const section=panel.closest('section');
 
   let song=0,pos=0,playing=false,repeat=false,levels='',animation=0;
+  const customCovers=new Map();
   const controller={state,tick,next:()=>start(repeat?song:(song+1)%data.length),adopt(i,t){
     song=i;pos=t;show();state(!audio.paused);
   }};
   layouts.set('normal',controller);
+  controller.select=start;
 
   const canvas=$('canvas'),ctx=canvas.getContext('2d');
   const playlist=$('.normal-list');
@@ -36,7 +38,7 @@
   function show(){
     const track=data[song];
     levels=atob(recordingLevels[track.url.split('/').pop()]||'');
-    $('.normal-art').src=track.cover;
+    $('.normal-art').src=customCovers.get(song)||track.cover;
     $('.normal-name').textContent=track.title;
     $('.normal-artist').textContent=artist;
     seek.max=track.seconds;
@@ -51,6 +53,8 @@
     playing=on;
     $('.play').innerHTML=icon(on?'pause':'play');
     $('.play').ariaLabel=on?'Pause':'Play';
+    $('.normal-cover-icon').innerHTML=icon(on?'pause':'play');
+    $('.normal-cover-play').title=$('.normal-cover-play').ariaLabel=on?'Pause':'Play';
     $('.normal-state').textContent=on?'Playing':pos?'Paused':'Ready';
     cancelAnimationFrame(animation);
     if(on)frame();else tick(pos);
@@ -67,6 +71,24 @@
     row.onclick=()=>start(i);playlist.append(row);
   });
   $('.play').onclick=()=>active!==controller?start(song):audio.paused?audio.play():audio.pause();
+  $('.normal-cover-play').onclick=()=>$('.play').click();
+  $('.normal-upload').onclick=()=>$('.normal-art-file').click();
+  $('.normal-art-file').onchange=event=>{
+    const [file]=event.target.files;
+    event.target.value='';
+    if(!file)return;
+    const index=song,url=URL.createObjectURL(file),image=new Image();
+    image.onload=()=>{
+      if(customCovers.has(index))URL.revokeObjectURL(customCovers.get(index));
+      customCovers.set(index,url);
+      if(song===index)$('.normal-art').src=url;
+    };
+    image.onerror=()=>URL.revokeObjectURL(url);
+    image.src=url;
+  };
+  window.addEventListener('pagehide',event=>{
+    if(!event.persisted)for(const url of customCovers.values())URL.revokeObjectURL(url);
+  });
   $('.previous').onclick=()=>start((song+data.length-1)%data.length);
   $('.next').onclick=()=>start((song+1)%data.length);
   $('.stop').onclick=()=>{if(active===controller){audio.pause();audio.currentTime=0}tick(0);state(false)};
@@ -92,6 +114,7 @@
   const floating=layouts.get('floating');
   bar.append(position,restore);
   function compact(on){
+    if(on)window.playerMaximize?.set(false);
     if(on&&bar.classList.contains('bar-right'))position.click();
     const target=on?floating:controller;
     if(!section.hidden){
@@ -120,12 +143,12 @@
     if(section.hidden&&document.body.classList.contains('mini-player'))compact(false);
   }).observe(section,{attributes:true,attributeFilter:['hidden']});
   function maximize(on){
+    if(window.playerMaximize){window.playerMaximize.set(on);return;}
     resetPosition();
     document.body.classList.toggle('max-player',on);
     max.textContent=on?'Restore ↙':'Maximize ↗';
     max.setAttribute('aria-pressed',String(on));
-    if(on)advanced.enable(true);
-    else advanced.close();
+    advanced.close();
     if(on)window.scrollTo(0,0);
   }
   max.onclick=()=>maximize(!document.body.classList.contains('max-player'));

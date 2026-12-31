@@ -6,6 +6,25 @@ function dependency(src,globalName){
  if(!dependencyLoads.has(src))dependencyLoads.set(src,new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=src;script.onload=resolve;script.onerror=()=>{dependencyLoads.delete(src);reject(new Error('Unable to load '+globalName));};document.head.append(script);}));
  return dependencyLoads.get(src);
 }
+// Extras never decide whether music plays: a missing or stalled one is switched off,
+// and the next mount asks for it again.
+async function extra(src,globalName,missing,limit=8000){
+ let timer;
+ try{
+  await Promise.race([dependency(src,globalName),new Promise((resolve,reject)=>{timer=setTimeout(()=>{dependencyLoads.delete(src);reject(new Error(globalName+' did not load within '+limit/1000+' seconds'));},limit);})]);
+  if(!window[globalName]){dependencyLoads.delete(src);throw new Error(globalName+' did not start');}
+ }catch(error){missing.push(globalName);console.warn('Grand Music Player: '+error.message+'. The player works without it; mount again to retry.');}
+ finally{clearTimeout(timer);}
+}
+const transparent=style=>/^(transparent|rgba\(.*, 0\))$/.test(style.backgroundColor)&&style.backgroundImage==='none';
+// Page styles that visuals cannot get behind without rewriting the host's own CSS.
+function stackingProblem(host){
+ const html=getComputedStyle(document.documentElement),body=getComputedStyle(document.body);
+ const layered=style=>style.position!=='static'&&style.zIndex!=='auto'||['fixed','sticky'].includes(style.position)||style.transform!=='none'||style.filter!=='none'||style.perspective!=='none'||style.isolation==='isolate'||style.opacity!=='1'||style.mixBlendMode!=='normal'||/paint|layout|strict|content/.test(style.contain)||/transform|filter|opacity|perspective/.test(style.willChange);
+ for(let node=host.parentElement;node&&node!==document.body&&node!==document.documentElement;node=node.parentElement)if(layered(getComputedStyle(node)))return'the player sits inside an element with its own stacking layer, so visuals may cover page content. Mount it directly in <body>';
+ if(!transparent(html)&&!transparent(body)&&!layered(body))return'both <html> and <body> have a background, so <body> hides the visuals. Keep one of them, or add "isolation: isolate" to <body>';
+ return'';
+}
 function createEnvironment(root,shadow,options,assetBase){
  const nativeDocument=document,nativeWindow=window,abort=new AbortController(),rafs=new Set(),timeouts=new Set(),intervals=new Set(),observers=new Set(),values=Object.create(null);
  const assetURL=path=>new URL(path,assetBase).href;
@@ -39,6 +58,12 @@ function createEnvironment(root,shadow,options,assetBase){
   destroy(){destroyed=true;abort.abort();for(const id of rafs)nativeWindow.cancelAnimationFrame(id);for(const id of timeouts)nativeWindow.clearTimeout(id);for(const id of intervals)nativeWindow.clearInterval(id);for(const observer of observers)observer.disconnect();}
  };
 }
+function trackNames(track){
+ let file=new URL(track.url).pathname.split('/').pop();try{file=decodeURIComponent(file);}catch{}
+ const supplied=String(track.name||track.title||'').trim(),stem=file.replace(/\.[^.]+$/,'');
+ // A supplied plain file name is not a title, so the song's own tags may replace it.
+ return{title:[file,stem].includes(supplied)?'':supplied,file:{name:supplied||file||'Track'}};
+}
 function normalizedOptions(options){
  const result={layout:'standard',placement:'floating',minimized:false,askToPlayOnLoad:false,ignoreUserConfig:true,autoHide:true,...options};
  result.playlist=(Array.isArray(options.playlist)?options.playlist:[]).map(track=>{
@@ -55,11 +80,15 @@ function applySettings(app,options){
  if(options.loop!==undefined){app.player.audio.loop=!!options.loop;root.querySelector('#repeat').setAttribute('aria-pressed',String(!!options.loop));}
  const settings=options.visualizations;
  if(settings){
+   const chosen=value=>value&&value!=='off',backgrounds=!!window.GrandBackgrounds;
    const milk=settings.milkdrop;
    change('backgroundResolution',settings.renderResolution);
    if(settings.enabled){
-     if(settings.background&&!milk?.enabled)app.visuals.setBackground(settings.background);
-     change('showPreset',settings.preset||'off');
+     // Enabled without any choice shows the same look as the visualization button.
+     const unchosen=settings.background===undefined&&settings.preset===undefined&&!milk?.enabled;
+     if(backgrounds&&unchosen)app.visuals.randomLayers(2);
+     if(backgrounds&&chosen(settings.background)&&!milk?.enabled)app.visuals.setBackground(settings.background);
+     if(!app.missing.includes('GrandFireworks'))change('showPreset',unchosen?'lyrics':settings.preset||'off');
    }
    for(const [id,value]of Object.entries(settings.controls||{}))change(id,value);
    if(milk){
@@ -67,7 +96,7 @@ function applySettings(app,options){
      for(const [key,id] of Object.entries(fields))change(id,milk[key]);
      if(settings.enabled&&milk.enabled){
        const mix=['solo','blend','cycle'].includes(milk.mix)?milk.mix:'solo';
-       app.visuals.milkdrop.start(mix,milk.preset,settings.background);
+       app.visuals.milkdrop.start(backgrounds?mix:'solo',milk.preset,chosen(settings.background)?settings.background:undefined);
      }
    }
    if(settings.enabled)app.window.grandVisualizationPlacement.choose(settings.placement||'background');
@@ -80,25 +109,36 @@ async function mount(options={}){
  if(instances.has(target))throw new Error('This target already has a player. Destroy it before mounting again.');
  const settings=normalizedOptions(options),base=new URL('../',bundleURL).href;
  const host=document.createElement('grand-music-player');host.dataset.grandMusicPlayerHost='';host.style.display='contents';const shadow=host.attachShadow({mode:'open'}),root=document.createElement('div');root.className='grand-player-root';
- root.innerHTML=playerTemplate;
- root.querySelectorAll('.grand-brand,.music-intro,.layout-previews,.visualization-explainer,#configuration,#site-content').forEach(node=>node.remove());
- const choices=document.createElement('section');choices.className='layout-previews';choices.hidden=true;choices.innerHTML='<div class="layout-options"></div>';root.append(choices);
- for(const node of root.querySelectorAll('[src],[href]'))for(const attribute of ['src','href']){const path=node.getAttribute(attribute);if(path&&!path.startsWith('#'))node.setAttribute(attribute,new URL(path,base).href);}
+ // Build in an inert template: pictures in live HTML load at once, from the host page's folder.
+ const template=document.createElement('template');template.innerHTML=playerTemplate;const parts=template.content;
+ parts.querySelectorAll('.grand-brand,.music-intro,.layout-previews,.visualization-explainer,#configuration,#site-content').forEach(node=>node.remove());
+ const choices=document.createElement('section');choices.className='layout-previews';choices.hidden=true;choices.innerHTML='<div class="layout-options"></div>';parts.append(choices);
+ for(const node of parts.querySelectorAll('[src],[href]'))for(const attribute of ['src','href']){const path=node.getAttribute(attribute);if(path&&!path.startsWith('#'))node.setAttribute(attribute,new URL(path,base).href);}
+ root.append(parts);
  const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.href=new URL('GrandMusicPlayerUI.css',bundleURL).href;
- const styled=new Promise((resolve,reject)=>{sheet.onload=resolve;sheet.onerror=()=>reject(new Error('Player stylesheet failed to load.'));});
+ const styled=new Promise((resolve,reject)=>{sheet.onload=resolve;sheet.onerror=()=>reject(new Error('Player stylesheet failed to load.'));setTimeout(sheet.onerror,30000);});
  shadow.append(sheet,root);target.append(host);instances.set(target,host);
- let env,app,contentBackdrop;
+ const missing=[];let env,app,contentBackdrop,pageMenu;
  try{
-  await Promise.all([styled,dependency(new URL('../vendor/GrandBackgrounds.js',bundleURL).href,'GrandBackgrounds'),dependency(new URL('../vendor/jsmediatags.min.js',bundleURL).href,'jsmediatags'),dependency('https://cdn.jsdelivr.net/gh/travisjmac/grand-fireworks-js@v1.11.1/dist/GrandFireworks.min.js','GrandFireworks')]);
+  await Promise.all([styled,extra(new URL('../vendor/GrandBackgrounds.js',bundleURL).href,'GrandBackgrounds',missing),extra(new URL('../vendor/jsmediatags.min.js',bundleURL).href,'jsmediatags',missing),extra('https://cdn.jsdelivr.net/gh/travisjmac/grand-fireworks-js@v1.11.1/dist/GrandFireworks.min.js','GrandFireworks',missing)]);
   if(settings.visualizations?.enabled){
     settings.visualizationPlacement=settings.visualizations.placement==='foreground'?'foreground':'background';
   }
-  env=createEnvironment(root,shadow,settings,base);app=runPlayer(env);app.root=root;app.window=env.window;
+  env=createEnvironment(root,shadow,settings,base);app=runPlayer(env);app.root=root;app.window=env.window;app.missing=missing;
   await app.ui.ready;
   contentBackdrop=createContentBackdrop({root,target:settings.contentTarget,opacity:settings.contentBackdropOpacity});
   applySettings(app,settings);
+  const inBackground=()=>root.classList.contains('visualizations-on')&&root.dataset.visualizationPlacement==='background';
+  // Empty page areas keep the visualization menu now that visuals sit behind the page.
+  pageMenu=event=>{
+   if(event.defaultPrevented||!inBackground()||![document.body,document.documentElement].includes(event.target))return;
+   event.preventDefault();shadow.getElementById('stage').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:event.clientX,clientY:event.clientY}));
+  };
+  document.addEventListener('contextmenu',pageMenu);
+  let warned=false;const warn=()=>{if(warned||!inBackground())return;const problem=stackingProblem(host);if(problem){warned=true;console.warn('Grand Music Player: '+problem+'.');}};
+  root.addEventListener('effectschange',warn);warn();
   if(settings.placement==='inline'){host.style.display='block';host.style.minHeight='640px';root.classList.add('embed-inline');}
-  return{audio:app.player.audio,root:shadow,player:app.player,setLayout:app.ui.setLayout,setPlacement:app.ui.setPlacement,configure:app.ui.configure,openVisualizations:()=>app.window.visualizationPanel.open(),get configuration(){return app.ui.configuration;},get contentTarget(){return contentBackdrop.target;},get contentDetectionReason(){return contentBackdrop.reason;},refreshContentTarget:()=>contentBackdrop.refresh(),destroy(){contentBackdrop.destroy();app.window.grandDisplayActions?.stop();app.visuals.destroy();app.player.destroy();env.destroy();host.remove();instances.delete(target);}};
- }catch(error){contentBackdrop?.destroy();app?.visuals.destroy();app?.player.destroy();env?.destroy();host.remove();instances.delete(target);throw error;}
+  return{audio:app.player.audio,root:shadow,player:app.player,setLayout:app.ui.setLayout,setPlacement:app.ui.setPlacement,configure:app.ui.configure,openVisualizations:()=>app.window.visualizationPanel.open(),get configuration(){return app.ui.configuration;},get contentTarget(){return contentBackdrop.target;},get contentDetectionReason(){return contentBackdrop.reason;},get contentPanelTone(){return contentBackdrop.tone;},get unavailable(){return[...missing];},refreshContentTarget:()=>contentBackdrop.refresh(),destroy(){document.removeEventListener('contextmenu',pageMenu);contentBackdrop.destroy();app.window.grandDisplayActions?.stop();app.visuals.destroy();app.player.destroy();env.destroy();host.remove();instances.delete(target);}};
+ }catch(error){document.removeEventListener('contextmenu',pageMenu);contentBackdrop?.destroy();app?.visuals.destroy();app?.player.destroy();env?.destroy();host.remove();instances.delete(target);throw error;}
 }
-window.GrandMusicPlayerUI={mount,version:'0.2.3'};
+window.GrandMusicPlayerUI={mount,version:'0.2.4'};

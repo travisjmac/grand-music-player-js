@@ -1412,8 +1412,8 @@ main section[hidden]{display:none}
 .grand-player-root{display:contents!important;min-height:0!important;margin:0!important;padding:0!important;background:transparent!important;pointer-events:none;font:13px/1.4 system-ui,sans-serif;color:#f6f7ff}
 .grand-player-root #workspace{position:fixed;left:18px;top:18px;z-index:40}
 .grand-player-root :is(#workspace>main,.player-dock-panel,#coverflow,dialog,[popover],#revealPlayer,#floatingLyrics){pointer-events:auto}
-.grand-player-root #effectsWindow{z-index:-1!important}
-.grand-player-root[data-visualization-placement=foreground] #effectsWindow{z-index:20!important}
+/* Ordinary page content has no z-index, so background visuals must go below zero. */
+.grand-player-root.visualizations-on[data-visualization-placement=background]{--visualization-page-z:-1}
 .grand-player-root.embed-inline #workspace{position:relative!important;inset:auto!important;margin:0!important}
 .grand-player-root .layout-previews{display:none!important}
 .grand-player-root #coverflow{pointer-events:none}

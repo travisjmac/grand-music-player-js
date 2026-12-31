@@ -1,0 +1,38 @@
+/* Guide-only controls. The player runs in its own document. */
+.music-doc .reference-header{padding-bottom:12px}
+.reference-header .eyebrow{font-weight:700;color:#ffdc79;letter-spacing:.08em;font-size:12px;text-transform:uppercase}
+.reference-tabs{display:flex;gap:24px;border-bottom:1px solid #52617d99}
+.reference-tabs a{color:#becce3;font-weight:650;text-decoration:none;padding:12px 0;border-bottom:3px solid transparent}
+.reference-tabs a[aria-current]{color:#ffdb75;border-color:currentColor}
+.music-doc .guide-builder{display:grid;grid-template-columns:minmax(245px,30%) minmax(0,1fr);gap:28px;margin:24px 0;align-items:start}
+.music-doc .guide-fields{display:grid;gap:13px;margin:0;padding:0;float:none}
+.guide-fields label{display:block;font-size:14px;font-weight:600}
+.guide-fields :is(input,select){display:block;width:100%;min-width:0;margin-top:4px;padding:9px 10px;border:1px solid #627495;border-radius:6px;background:#16223a;color:#edf2ff}
+.guide-fields input[type=range]{padding:0;accent-color:#ffda70}
+.guide-fields output{float:right;color:#ffda70}
+.guide-fields #guideMilk:not([hidden]){display:grid;gap:12px;padding-left:14px;border-left:2px solid #79cfff}
+.guide-actions{display:flex;flex-wrap:wrap;gap:8px}
+.music-doc #guideRun{color:#11172b;background:#ffdb75;font-weight:700;border-color:#ffdb75}
+.guide-output{min-width:0}
+.music-doc #guideStatus{margin:0 0 12px;color:#b7dafe}
+.music-doc #guideStatus[data-error=true]{color:#ffada4}
+#guideStage{width:100%;height:460px;background:#0b1021;border:1px solid #536485;border-radius:8px}
+.guide-output summary{cursor:pointer;font-weight:650;color:#ffdb75}
+.guide-output pre{margin:0;max-height:500px;overflow:auto;overflow-wrap:anywhere}
+.guide-output details{margin-top:12px}
+.music-doc :is(section,div)[id]{scroll-margin-top:18px}
+.music-doc :is(td,th,code){overflow-wrap:anywhere}
+.music-doc .guide-contents{display:flex;flex-wrap:wrap;gap:9px}
+.music-doc .guide-contents a{padding:6px 10px}
+.music-doc .guide-copy{margin-top:8px}
+.music-doc .guide-fields :focus-visible,.reference-tabs :focus-visible{outline:3px solid #83d8ff;outline-offset:3px}
+@media(max-width:760px){
+ .music-doc .guide-builder{grid-template-columns:minmax(0,1fr);gap:20px}
+ .reference-tabs{gap:16px;font-size:13px}
+ .music-doc :is(th,td){padding:8px 5px}
+ .music-doc pre{padding:12px}
+ #guideStage{height:520px}
+}
+
+.music-doc .guide-copy:disabled{opacity:.45;cursor:default}
+.music-doc .guide-fields [hidden],.music-doc #guideStage[hidden]{display:none}

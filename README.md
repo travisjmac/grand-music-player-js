@@ -2,6 +2,10 @@
 
 Open the [live player](https://travisjmac.github.io/grand-music-player-js/) or serve this directory over HTTP. The playlist opens with 10 songs. Press Play or select a title. **Open files** replaces the playlist with your local files. Press Space with the page focused to play or pause.
 
+## Configuration and API guide
+
+[Try the embed settings](detailed-config-guide.html#builder) to generate and preview a styled player. [Methods and properties](detailed-config-guide.html#methods) covers the mounted interface and the separate playback library. [MilkDrop settings](detailed-config-guide.html#milkdrop) explains the mix ratios, timing and audio engine.
+
 ## MilkDrop configuration
 
 Open Configure → Visualizations → MilkDrop. With the player running, copy the current configuration on the home page to include your preset, mix, timer or beat interval, order, morph duration and resolution. For an embedded player, set `visualizations.enabled` and `visualizations.milkdrop.enabled` to true. Choose `mix` from `solo`, `blend` (10/10 seconds) or `cycle` (12/8 seconds). Preset changes use `mode` (manual, timer or beat), `seconds`, `beats`, `order` (next or random), and `morph` in seconds. The renderer needs WebGL 2, Web Audio and access to jsDelivr.
@@ -90,7 +94,7 @@ Fireworks initially use Ultra quality with unlimited normal particle/rocket budg
 
 The shared panel lives in `js/visualization-panel.js` and `visualization-panel.css`, independent of the player skin/layout. Its Backgrounds tab configures the selected layer's effect, colours, blend, transparency, morph, speed, density, switching and audio response. The Fireworks tab controls the optional show and offers dissolving, standard or disabled lyrics. Standard fullscreen lyrics continue working with fireworks off.
 
-Right-click the visualizer background for a nested menu styled after the supplied context-menu reference. Backgrounds 1–5 expose enable/disable, selection, native effects, curated looks, palettes, blending, morph, speed/density/transparency and timed/beat switching. Random + Morph offers explicit counts 1–5. Render/performance, lyric modes, in-page Maximize player and supported opt-in multi-display actions are also available. Menus support arrows, Enter, Escape and viewport clamping. Both active layouts open this shared settings window.
+Right-click the visualizer and choose **Visualization presets** for Shift+1 through Shift+6. Open an active **Background** submenu and choose **Random effect + colours + morph** to change just that layer. **Randomize layers** in the Backgrounds tab updates the whole mix. Backgrounds 1–5 expose enable/disable, selection, native effects, curated looks, palettes, blending, morph, speed/density/transparency and timed/beat switching. Random + Morph offers explicit counts 1–5. Render/performance, lyric modes, in-page Maximize player and supported opt-in multi-display actions are also available. Menus support arrows, Enter, Escape and viewport clamping. Both active layouts open this shared settings window.
 
 **Render resolution** offers Auto/native, 320×240, 640×480, 800×600, 1024×768, 1280×720, 1600×900 and 1920×1080. Fixed presets fit inside that pixel box while preserving the visualizer's current aspect ratio. The displayed dimensions report the actual WebGL backing canvas, not a stretched CSS size. A small same-origin render viewport is composited to the stage; lyrics and controls retain full resolution. The selection is remembered locally across layouts and sent to linked displays. Automatic performance protection can reduce its resolution further.
 
@@ -170,6 +174,10 @@ To use your own controls, pass an existing audio element with `GrandMusicPlayer(
 
 ## Playlist and timing
 
+Select **Shuffle** beside **Repeat** on the playlist toolbar. Next and automatic playback follow the shuffled queue. Previous retraces your listening history. A song’s **Play next** command takes priority. Repeat loops the current track.
+
+
+
 Open ⋯ beside a track to view lyrics without changing playback. Drag rows to reorder them or use Play next and Move to end. Removing a queued track leaves saved copies intact.
 
 Select Song.mp3 and Song.info.txt together for song notes. For a website, use Song.info.json with {"description":"About this song","url":"https://example.com/song"}. Both fields are optional. Only HTTP and HTTPS links are displayed. Song.txt remains a lyrics file.
@@ -232,10 +240,10 @@ The [Guide + API](detailed-config-guide.html) lists playback methods, page start
 
 ## Complete styled embed (0.2.1)
 
-Use `dist/GrandMusicPlayerUI.min.js` and `GrandMusicPlayerUI.mount({target: "#music", layout: "standard"})` for the full themed interface. It loads `GrandMusicPlayerUI.css`, the Backgrounds adapter, jsmediatags and pinned Fireworks automatically. The small `GrandMusicPlayer` core alone intentionally supplies native audio controls. Both website copy buttons and the workbench now produce a complete interface snippet. Styles and IDs live in a shadow root. The package includes supporting vendor assets and license notices. Hosted playlist URLs require CORS; local uploads are selected again. Optional `contentTarget` and `contentBackdropOpacity:0.8` apply a dark readability surface only to the host content container in background mode.
+Use `dist/GrandMusicPlayerUI.min.js` and `GrandMusicPlayerUI.mount({target: "#music", layout: "standard"})` for the full themed interface. It loads `GrandMusicPlayerUI.css`, the Backgrounds adapter, jsmediatags and pinned Fireworks automatically. The small `GrandMusicPlayer` core alone intentionally supplies native audio controls. Both website copy buttons and the workbench now produce a complete interface snippet. Styles and IDs live in a shadow root. The package includes supporting vendor assets and license notices. Hosted playlist URLs require CORS; local uploads are selected again. Optional `contentTarget` and `contentBackdropOpacity:0.8` apply a contrasting readability surface only to the host content container in background mode.
 
 The full interface module is also available through the npm `./ui` export: `import {mount} from "grand-music-player-js/ui"`. Host the matching CSS and vendor assets together, or serve the module from the versioned CDN so relative assets resolve automatically. Existing display-window features still require browser permissions; cross-origin receiver hosting is a separate integration constraint.
 
 ## Automatic content backdrop (0.2.2)
 
-Set `contentTarget: "auto"` to conservatively find a visible centered main, article or common content wrapper. Explicit selectors stay authoritative; no clear target means no change. The backdrop applies only in background visualization mode and restores original inline background values/priorities. It updates after DOM and viewport changes, keeps text opacity/colours and layout intact, and avoids body, navigation, sidebars, fixed controls and the player. Inspect `contentTarget` / `contentDetectionReason` on the mounted result, or call `refreshContentTarget()`. Choose compatible text colours for a dark panel. The default remains opt-in. This patch also recenters the site logo inside the content panel and fixes native event dispatch for initially pinned embedded players.
+Set `contentTarget: "auto"` to conservatively find a visible centered main, article or common content wrapper. Explicit selectors stay authoritative; no clear target means no change. The backdrop applies only in background visualization mode and restores original inline background values/priorities. It updates after DOM and viewport changes, keeps text opacity/colours and layout intact, and avoids body, navigation, sidebars, fixed controls and the player. Inspect `contentTarget` / `contentDetectionReason` on the mounted result, or call `refreshContentTarget()`. Dark text gets a light panel. Light or mixed text gets a dark panel. Read `contentPanelTone` to see the selected tone. The default remains opt-in. This patch also recenters the site logo inside the content panel and fixes native event dispatch for initially pinned embedded players.

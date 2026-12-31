@@ -33,9 +33,47 @@ export function detectContentTarget(doc=document){
  if(found.some(item=>item!==best&&best.score-item.score<10&&!best.element.contains(item.element)&&!item.element.contains(best.element)))return{element:null,reason:'ambiguous'};
  return{element:best.element,reason:best.reason};
 }
+const panels={dark:[8,13,29],light:[247,249,253]},colours=new Map();let paint;
+// Read any CSS colour, including oklch() and color(), as red, green, blue and alpha.
+function readColour(value){
+ if(!colours.has(value)){
+  if(!paint){const canvas=document.createElement('canvas');canvas.width=canvas.height=1;paint=canvas.getContext('2d',{willReadFrequently:true});}
+  if(colours.size>500)colours.clear();
+  paint.clearRect(0,0,1,1);paint.fillStyle='#000';paint.fillStyle=value;paint.fillRect(0,0,1,1);colours.set(value,[...paint.getImageData(0,0,1,1).data]);
+ }
+ return colours.get(value);
+}
+const over=(top,alpha,under)=>under.map((value,index)=>top[index]*alpha+value*(1-alpha));
+function contrast(one,two){
+ const [a,b]=[one,two].map(colour=>{const [r,g,b]=colour.map(value=>(value/=255)<=.04045?value/12.92:((value+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b;});
+ return(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+}
+// Text colours stay as the site made them. The panel turns light only when at least
+// 80% of the words need it; mixed, mid-grey or missing text keeps the dark panel.
+export function panelTone(element,alpha=.8){
+ const doc=element.ownerDocument,view=doc.defaultView,walker=doc.createTreeWalker(element,view.NodeFilter.SHOW_TEXT);
+ // Judge each panel with the least helpful visuals showing through it.
+ const dark=over(panels.dark,alpha,[255,255,255]),light=over(panels.light,alpha,[0,0,0]);
+ let node,seen=0,all=0,needLight=0;
+ while(seen<400&&(node=walker.nextNode())){
+  const letters=node.data.replace(/\s+/g,'').length,parent=node.parentElement;
+  if(!letters||!parent||parent.closest('script,style,noscript,template,grand-music-player'))continue;
+  seen++;
+  const style=view.getComputedStyle(parent);
+  if(style.visibility!=='visible'||!parent.getClientRects().length)continue;
+  // Words on their own solid surface, such as a button or code block, do not rely on the panel.
+  let surface=parent,own=false;
+  while(surface&&surface!==element&&!own){own=readColour(view.getComputedStyle(surface).backgroundColor)[3]>200;surface=surface.parentElement;}
+  if(own)continue;
+  const [r,g,b,a]=readColour(style.color),text=[r,g,b],opacity=a/255;
+  const onLight=contrast(over(text,opacity,light),light),onDark=contrast(over(text,opacity,dark),dark);
+  all+=letters;if(onLight>=4.5&&onLight>onDark)needLight+=letters;
+ }
+ return all&&needLight/all>=.8?'light':'dark';
+}
 export function createContentBackdrop({root,target,opacity=.8,doc=document}){
  const view=doc.defaultView,auto=target==='auto',amount=Number(opacity),alpha=Math.max(0,Math.min(1,Number.isFinite(amount)?amount:.8));
- let selected=null,reason='disabled',saved=null,applied=null,frame=0,timer=0,searched=0,stale=true,wasActive=false,destroyed=false;
+ let selected=null,reason='disabled',tone='dark',saved=null,applied=null,appliedTone=null,frame=0,timer=0,searched=0,stale=true,wasActive=false,destroyed=false;
  const isActive=()=>root.classList.contains('visualizations-on')&&root.dataset.visualizationPlacement==='background';
  function restore(){
   if(selected&&saved&&selected.style.getPropertyValue('background-color')===applied&&selected.style.getPropertyPriority('background-color')==='important'){
@@ -56,14 +94,16 @@ export function createContentBackdrop({root,target,opacity=.8,doc=document}){
   if(timer){view.clearTimeout(timer);timer=0;}
   const next=choose();reason=next.reason;stale=false;searched=view.performance.now();
   if(next.element!==selected){restore();selected=next.element;}
+  tone=selected?panelTone(selected,alpha):'dark';
  }
  function apply(){
   wasActive=isActive();
   if(!wasActive||!selected){restore();return;}
   const value=selected.style.getPropertyValue('background-color'),priority=selected.style.getPropertyPriority('background-color');
-  if(saved&&value===applied&&priority==='important')return;
+  const colour='rgb('+panels[tone].join(' ')+' / '+alpha+')',paintPanel=()=>{selected.style.setProperty('background-color',colour,'important');applied=selected.style.getPropertyValue('background-color');appliedTone=tone;};
+  if(saved&&value===applied&&priority==='important'){if(appliedTone!==tone)paintPanel();return;}
   // A shorthand holding a CSS variable has no separate colour to read, so keep it whole.
-  saved={value,priority,shorthand:selected.style.getPropertyValue('background'),shorthandPriority:selected.style.getPropertyPriority('background')};selected.style.setProperty('background-color','rgb(8 13 29 / '+alpha+')','important');applied=selected.style.getPropertyValue('background-color');
+  saved={value,priority,shorthand:selected.style.getPropertyValue('background'),shorthandPriority:selected.style.getPropertyPriority('background')};paintPanel();
  }
  function refresh(){
   if(destroyed)return;
@@ -79,8 +119,14 @@ export function createContentBackdrop({root,target,opacity=.8,doc=document}){
  }
  const rootObserver=new view.MutationObserver(schedule);rootObserver.observe(root,{attributes:true,attributeFilter:['class','data-visualization-placement']});
  const pageObserver=new view.MutationObserver(pageChanged);
- if(auto||typeof target==='string')pageObserver.observe(doc.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','style','hidden','aria-hidden','id','role']});
+ const scheme=view.matchMedia('(prefers-color-scheme:dark)'),recoloured=event=>{if(event.propertyName==='color')pageChanged();};
+ if(auto||typeof target==='string'){
+  pageObserver.observe(doc.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','style','hidden','aria-hidden','id','role','data-theme']});
+  // Sites often switch between light and dark themes on <html>, with or without a fade.
+  pageObserver.observe(doc.documentElement,{attributes:true,attributeFilter:['class','style','data-theme']});
+  scheme.addEventListener('change',pageChanged);doc.addEventListener('transitionend',recoloured);
+ }
  view.addEventListener('resize',pageChanged);root.addEventListener('effectschange',schedule);refresh();
  const current=()=>{if(stale&&!destroyed&&!isActive())find();};
- return{refresh,get target(){current();return selected;},get reason(){current();return reason;},destroy(){destroyed=true;if(frame)view.cancelAnimationFrame(frame);if(timer)view.clearTimeout(timer);rootObserver.disconnect();pageObserver.disconnect();view.removeEventListener('resize',pageChanged);root.removeEventListener('effectschange',schedule);restore();selected=null;}};
+ return{refresh,get target(){current();return selected;},get reason(){current();return reason;},get tone(){current();return tone;},destroy(){destroyed=true;if(frame)view.cancelAnimationFrame(frame);if(timer)view.clearTimeout(timer);rootObserver.disconnect();pageObserver.disconnect();view.removeEventListener('resize',pageChanged);scheme.removeEventListener('change',pageChanged);doc.removeEventListener('transitionend',recoloured);root.removeEventListener('effectschange',schedule);restore();selected=null;}};
 }

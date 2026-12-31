@@ -1,5 +1,5 @@
 // Keep a dragged window reachable as panels open and the viewport changes.
-function movePlayer(element, key = 'grand-player-position') {
+function movePlayer(element, key = 'grand-player-position', afterReset) {
   const handle = element.querySelector('header');
   const storage=window.grandPlayerPreferences||localStorage;
   let drag, position,suppressClickUntil=0;
@@ -29,6 +29,7 @@ function movePlayer(element, key = 'grand-player-position') {
     element.style.removeProperty('top');
     element.dispatchEvent(new Event('playerposition'));
     remember();
+    afterReset?.();
   }
   function clamp() {
     if (!position || document.body.classList.contains('showtime')) return;
@@ -61,7 +62,7 @@ function movePlayer(element, key = 'grand-player-position') {
   handle.onkeydown = event => {
     if (locked()) return;
     if (event.target !== handle) return;
-    if (event.key === 'Home') return centre();
+    if (event.key === 'Home') { event.preventDefault(); return centre(); }
     const direction = { ArrowLeft: [-1,0], ArrowRight: [1,0], ArrowUp: [0,-1], ArrowDown: [0,1] }[event.key];
     if (!direction) return;
     event.preventDefault();
@@ -73,6 +74,7 @@ function movePlayer(element, key = 'grand-player-position') {
   window.addEventListener('resize', clamp);
   new ResizeObserver(clamp).observe(element);
   clamp();
+  centre.place=place;
   return centre;
 }
 

@@ -378,6 +378,8 @@ function setupTracks({ audio, openTrack, setCover, title }) {
     if(item.cover!==undefined&&track.cover===undefined)track.cover=item.cover;
     if (item.url && sidecar) get('scanStatus').textContent = 'Word timing from the song’s LRC file';
     if (item.info) track.info = item.info;
+    // A title supplied by the page outranks the song's own tags.
+    if (item.title) track.songTitle = item.title;
     let savedDelay = 0;
     try { savedDelay = Number(storage.getItem(offsetKey())); } catch { /* Storage unavailable. */ }
     adjust(savedDelay, false);
@@ -409,8 +411,8 @@ function setupTracks({ audio, openTrack, setCover, title }) {
     new jsmediatags.Reader(file).setTagsToRead(fields).read({
       onSuccess({ tags }) {
         if (track !== current) return;
-        if (tags.title) track.songTitle = String(tags.title);
-        if (tags.title) title.textContent = [tags.title, tags.artist].filter(Boolean).join(' — ');
+        if (tags.title && !item.title) track.songTitle = String(tags.title);
+        if (item.title || tags.title) title.textContent = [track.songTitle, tags.artist].filter(Boolean).join(' — ');
         if (track.cover === undefined && tags.picture?.data) {
           art(new Blob([new Uint8Array(tags.picture.data)], { type: tags.picture.format }));
         }

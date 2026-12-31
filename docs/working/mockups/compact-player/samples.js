@@ -37,7 +37,7 @@ for(const panel of document.querySelectorAll('.player:not(.inline,.normal)')){
   function display(){
     const [name,file,ext,length]=songs[index];
     $('.meta strong').textContent=name;
-    $('.art').src='../../../../assets/covers/'+file+'.'+ext;
+    $('.art').src=window.inlineTracks[index].cover;
     input.max=length;
     queue.replaceChildren();
     if(!inline) songs.forEach(([title,,,seconds],i)=>{
@@ -54,12 +54,13 @@ for(const panel of document.querySelectorAll('.player:not(.inline,.normal)')){
     play.title=play.ariaLabel=playing?'Pause':'Play';
   }
   const control={state,tick:t=>{position=t;draw()},next:()=>start((index+1)%songs.length,0)};
+  control.select=i=>start(i,0);
   layouts.set(widget?'widget':'floating',control);
   control.adopt=(i,t)=>{index=i;position=t;display();state(!audio.paused);queue.hidden=!widget};
   async function start(i,at){
     if(active)active.state(false);
     active=control;index=i;position=at;display();
-    audio.src='../../../../audio/'+songs[i][1]+'.mp3';
+    audio.src=window.inlineTracks[i].url;
     audio.currentTime=at;
     try{await audio.play()}catch(e){if(e.name!=='AbortError')$('.meta span').textContent='Audio unavailable'}
   }

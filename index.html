@@ -9,9 +9,9 @@ const requestedPreview=new URLSearchParams(location.search).get('preview');
 window.grandMusicPlayerOptions={layout:'standard',placement:'floating',minimized:true,askToPlayOnLoad:true,startMusicMessage:'This page is best viewed with the music designed for it. Would you like to hear the song?',ignoreUserConfig:true,autoHide:true,...(['standard','slimline','coverflow'].includes(requestedPreview)?{layout:requestedPreview,minimized:false,askToPlayOnLoad:false,autoHide:false,previewOnly:true}:{}),...window.grandMusicPlayerOptions};
 if(window.grandMusicPlayerOptions.previewOnly)document.documentElement.dataset.playerPreview='true';
 </script><script src="js/player-settings.js?v=site-review-1"></script>
-<link rel="stylesheet" href="site-content.css?v=0.2.3"><link rel="stylesheet" href="grand-navigation.css?v=site-review-1">
+<link rel="stylesheet" href="site-content.css?v=0.2.4"><link rel="stylesheet" href="grand-navigation.css?v=site-review-1">
 
-  <link rel="stylesheet" href="player.css?v=0.2.3">
+  <link rel="stylesheet" href="player.css?v=0.2.4">
 <link rel="stylesheet" href="slimline.css?v=player-review-20261231-1"><link rel="stylesheet" href="visualization-placement.css?v=player-review-20261231-1"><link rel="stylesheet" href="player-themes.css?v=player-review-20261231-1"><link rel="stylesheet" href="grand-projects.css?v=player-review-20261231-1"></head>
 <body>
   <div class="grand-brand"><img src="assets/GrandMusicPlayerJsLogo.png" width="1920" height="819" alt="Grand Music Player JS"><nav class="grand-projects" aria-label="Grand projects">
@@ -21,7 +21,7 @@ if(window.grandMusicPlayerOptions.previewOnly)document.documentElement.dataset.p
   <button type="button" popovertarget="grand-about">About</button>
 </nav></div>
   <section id="grand-about" popover aria-labelledby="about-title">
-    <h2 id="about-title">Grand Music Player JS · v0.2.3</h2>
+    <h2 id="about-title">Grand Music Player JS · v0.2.4</h2>
     <h3>Three projects by <a href="https://travisjmac.com/">Travis MacDonald</a></h3>
     <a href="https://github.com/travisjmac/grand-music-player-js">Grand Music Player JS</a>
     <a href="https://github.com/travisjmac/grand-backgrounds-js">Grand Backgrounds JS</a>
@@ -267,6 +267,8 @@ if(window.grandMusicPlayerOptions.previewOnly)document.documentElement.dataset.p
     <h2 id="visualization-guide-title">Make the music visible.</h2>
     <p>Open Configure → Visualizations for the Backgrounds, MilkDrop and Fireworks tabs, or use the waveform icon to turn your current mix on and off.</p>
     <div class="explanation-columns"><div><h3>Backgrounds that move with your music</h3><p>Combine up to five Grand Backgrounds layers. Give each its own shader, colours, blend, morph and switching rhythm. The default mix has two independently randomized layers. Shift+4 starts two random layers and Shift+5 starts four.</p><p>Choose Page background to keep the site visible, or Foreground for an immersive view. Firework lyric particles remain above page content in either mode.</p></div><div><h3>Lyrics with a little magic</h3><p>Regular fireworks start off. The default visualization adds timed firework words that hold in sentence order and then dissolve. The Fireworks tab adds shows or a finite Grand Finale when you want them.</p><p>Lyrics opens the song text. Display options and timing repair stay available through Configure / repair lyrics.</p></div></div>
+    <h3>Playlist controls</h3>
+    <p>Open Playlist to find Shuffle beside Repeat. Previous retraces the shuffled order. Use a track’s menu to choose Play next.</p>
     <h3>MilkDrop</h3>
     <p>Press <kbd>Shift + 1</kbd> for MilkDrop alone, or <button type="button" id="openMilkSettings">Open MilkDrop settings</button> to choose a preset. Press Play to see it react to your song. The first selection loads Butterchurn and its presets from jsDelivr.</p>
     <details><summary>Mixing, preset timing and performance</summary><div>
@@ -275,6 +277,7 @@ if(window.grandMusicPlayerOptions.previewOnly)document.documentElement.dataset.p
     <p><strong>Audio and resolution</strong> · In Backgrounds, Auto shares MilkDrop’s audio levels during mixes. Player keeps the original response. MilkDrop uses shared levels when available. Set a maximum render resolution in either tab. The player lowers it during slow frames and raises it as performance recovers.</p>
     <p><strong>Fireworks</strong> · Shift+6 turns MilkDrop and Grand Backgrounds off and starts continuous Cinematic fireworks. Use Shift+1–5 to bring a background back.</p>
     </div></details>
+    <p>Right-click the visualization and choose a background layer → Random effect + colours + morph to change just that layer. Randomize layers changes the whole mix.</p>
     <details><summary>Layer colours, morphs and audio response</summary><div><p>Select a layer with 1–5, then choose its shader, colours, speed and density. Each layer can hold its look or switch on a timer or beats. Random colours and morphs vary independently. Bass, mid and treble weights control how strongly the music drives the result. Right-click the background for the nested settings menu.</p></div></details>
     <details><summary>Render resolution and slower devices</summary><div><p>The render resolution dropdown fits the screen's aspect ratio within your selected size, from 320 × 240 upward. The page and player retain their full size. Lower resolutions soften the image and reduce GPU work. The performance guard can reduce layer count and firework intensity when the frame rate stays low.</p></div></details>
     <p><a href="detailed-config-guide.html#visualizations">Read the full visualization and configuration guide</a> · <a href="workbench.html">Test player settings in the workbench</a></p>
@@ -295,26 +298,26 @@ if(window.grandMusicPlayerOptions.previewOnly)document.documentElement.dataset.p
     <div class="code"><button class="copy" data-copy="current-config-code">Copy</button><pre><code id="current-config-code"></code></pre></div>
     <p id="config-status" role="status"></p>
   </section>
-  <script>window.grandMusicPlayerOptions ||= {askToPlayOnLoad:false};</script><script src="dist/GrandMusicPlayer.js?v=0.2.3"></script>
+  <script>window.grandMusicPlayerOptions ||= {askToPlayOnLoad:false};</script><script src="dist/GrandMusicPlayer.js?v=0.2.4"></script>
   <script src="vendor/GrandBackgrounds.js?v=1.2.1"></script>
   <script src="https://cdn.jsdelivr.net/gh/travisjmac/grand-fireworks-js@v1.11.1/dist/GrandFireworks.min.js" integrity="sha384-Bpavq5fEnbqmnGGzj55Ka2x+aE1FVfJfZPUhUmXpF/1/dUnXi5uPjhwy5nuORsOx" crossorigin="anonymous"></script>
   <script src="vendor/jsmediatags.min.js"></script>
   <script src="js/playlist-panel.js?v=player-review-20261231-1"></script>
   <script src="js/player-maximize.js?v=player-review-20261231-1"></script>
-  <script src="js/playlist.js?v=0.2.3"></script>
+  <script src="js/playlist.js0.2.4"></script>
   <script src="js/song-analysis.js?v=player-review-20261231-1"></script>
   <script src="js/lyrics.js"></script>
   <script src="js/lyric-repair.js?v=player-review-20261231-1"></script>
   <script src="js/lyric-cache.js?v=player-review-20261231-1"></script>
   <script src="js/transcription.js"></script>
-  <script src="js/tracks.js?v=player-review-20261231-1"></script>
-  <script src="js/position.js?v=player-review-20261231-1"></script>
-  <script src="js/visualization-panel.js?v=0.2.3"></script>
+  <script src="js/tracks.js0.2.4"></script>
+  <script src="js/position.js0.2.4"></script>
+  <script src="js/visualization-panel.js?v=0.2.4"></script>
   <script src="js/visualization-menu.js?v=player-review-20261231-1"></script>
-  <script src="js/background-resolution.js?v=player-review-20261231-1"></script><script src="js/milkdrop.js?v=0.2.3"></script><script src="js/effects.js?v=0.2.3"></script>
-  <script src="js/display-manager.js?v=0.2.3"></script>
-  <script src="js/home.js?v=0.2.3"></script>
-  <script src="js/visualization-placement.js?v=0.2.3"></script><script src="js/player-panels.js?v=0.2.3"></script><script src="js/slimline.js?v=player-review-20261231-1"></script><script src="js/player-layouts.js?v=0.2.3"></script>
-  <script src="js/content-backdrop.js?v=0.2.3"></script><script src="js/embed-config.js?v=0.2.3"></script><script src="js/config.js?v=0.2.3"></script>
+  <script src="js/background-resolution.js?v=player-review-20261231-1"></script><script src="js/milkdrop.js?v=0.2.4"></script><script src="js/effects.js?v=0.2.4"></script>
+  <script src="js/display-manager.js?v=0.2.4"></script>
+  <script src="js/home.js0.2.4"></script>
+  <script src="js/visualization-placement.js?v=0.2.4"></script><script src="js/player-panels.js?v=0.2.4"></script><script src="js/slimline.js?v=player-review-20261231-1"></script><script src="js/player-layouts.js0.2.4"></script>
+  <script src="js/content-backdrop.js?v=0.2.4"></script><script src="js/embed-config.js0.2.4"></script><script src="js/config.js?v=0.2.4"></script>
 <script src="js/layout-preview-images.js?v=site-review-1"></script><script src="grand-navigation.js?v=site-review-1" data-grand-project="music" data-grand-page="home"></script></body>
 </html>

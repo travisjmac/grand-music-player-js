@@ -27,6 +27,7 @@ function movablePlayer(card){
     drag=null;
     handle.classList.remove('grabbing');
     if(handle.hasPointerCapture(id))handle.releasePointerCapture(id);
+    window.playerMaximize?.commitEdge();
   }
   function reset(){
     end();
@@ -36,7 +37,7 @@ function movablePlayer(card){
     region.style.removeProperty('min-height');
   }
   handle.onpointerdown=e=>{
-    if(document.body.classList.contains("max-player"))return;
+    if(document.body.classList.contains("max-player")||document.body.classList.contains('player-maximized'))return;
     if(!e.isPrimary||e.button!==0||e.target.closest(interactive))return;
     const r=card.getBoundingClientRect();
     drag={id:e.pointerId,left:e.clientX-r.left,top:e.clientY-r.top,sx:e.clientX,sy:e.clientY};
@@ -47,6 +48,7 @@ function movablePlayer(card){
     if(!drag||e.pointerId!==drag.id)return;
     if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<3&&!card.classList.contains('detached'))return;
     detach();place(e.clientX-drag.left,e.clientY-drag.top);
+    window.playerMaximize?.previewEdge(e.clientX,e.clientY);
   };
   handle.onpointerup=handle.onpointercancel=handle.onlostpointercapture=end;
   handle.ondblclick=e=>{if(!e.target.closest(interactive))reset()};

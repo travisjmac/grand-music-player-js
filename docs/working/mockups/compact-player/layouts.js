@@ -27,6 +27,8 @@
       }
     }
     openMenu(false);
+    document.body.dataset.playerLayout=mode;
+    document.dispatchEvent(new Event('playerlayoutchange'));
   }
   sections.forEach((sec,i)=>{
     const option=document.createElement('button');
@@ -56,8 +58,7 @@
   const sizeButton=context.querySelector('.ctx-size');
   context.querySelector('.ctx-settings').onclick=()=>{
     dismiss();
-    if(byId('stage').hidden)advanced.enable(true);
-    if(byId('advancedPanel').hidden)document.querySelector('.advanced').click();
+    advanced.open();
   };
   dockPosition.onclick=()=>{dismiss(true);document.querySelector('.bar-position').click()};
   sizeButton.onclick=()=>{
@@ -155,14 +156,15 @@
   const viewKey=key+'.view';
   let view;
   try{view=JSON.parse(localStorage.getItem(viewKey))}catch{}
-  const mode=[view?.mode,saved?.mode,location.hash.slice(1)].find(name=>modes.includes(name))||'flow';
+  // An explicit layout link takes priority over a previously saved preview.
+  const mode=[location.hash.slice(1),view?.mode,saved?.mode].find(name=>modes.includes(name))||'flow';
   swap(mode);
   if(mode==='normal'&&view?.maximized)document.querySelector('#normal .maximize').click();
 
   if(mode==='normal'&&view?.mini)document.querySelector('.minimize').click();
   function saveView(){
     const mode=modes[sections.findIndex(section=>!section.hidden)];
-    const maximized=document.body.classList.contains('max-player');
+    const maximized=document.body.classList.contains('max-player')||document.body.classList.contains('player-maximized');
     try{localStorage.setItem(viewKey,JSON.stringify({mode,maximized,
       mini:document.body.classList.contains('mini-player')
     }))}catch{}
@@ -192,7 +194,7 @@
       if(audio.src!==source)return;
       audio.currentTime=saved.time<audio.duration?saved.time:0;
       active.tick(audio.currentTime);
-      if(saved.playing)audio.play().catch(error=>{
+      if(saved.playing&&window.grandMusicPlayerOptions?.askToPlayOnLoad!==true)audio.play().catch(error=>{
         active.state(false);
         if(error.name!=='NotAllowedError'||document.activeElement!==document.body)return;
         const section=sections[modes.findIndex(name=>layouts.get(name)===active)];

@@ -1,5 +1,6 @@
 *{box-sizing:border-box}
 body{margin:0;background:#10121e;color:#f6f7ff;font:15px/1.4 "Segoe UI",sans-serif}
+.layout-tools .classic-link{color:inherit;font:600 13px/1.4 "Segoe UI",sans-serif;text-underline-offset:4px;padding:8px}
 header,main{width:min(1010px,94%);margin:auto}
 header{display:flex;align-items:center;gap:6px;padding:24px 0 4px;font-size:19px;font-weight:720;letter-spacing:-.6px}
 header b{color:#ffd65a}header span{margin-left:auto;font-size:13px;letter-spacing:0;color:#acb4cc;font-weight:500}

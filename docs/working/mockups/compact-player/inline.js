@@ -96,6 +96,7 @@
   }
   const controller={state,tick:t=>{pos=t;draw()},next:()=>start(loop?song:shuffle?(song+1+Math.floor(Math.random()*(data.length-1)))%data.length:(song+1)%data.length,0)};
   layouts.set('inline',controller);
+  controller.select=i=>start(i,0);
   controller.adopt=(i,t)=>{song=i;pos=t;show();state(!audio.paused);panels("");if(!audio.paused)frame()};
   async function start(i,t){
     active?.state(false);active=controller;song=i;pos=t;show();panels("");

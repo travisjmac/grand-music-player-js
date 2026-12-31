@@ -8,7 +8,7 @@ var playerTemplate = `\r
   <button type="button" popovertarget="grand-about">About</button>\r
 </nav></div>\r
   <section id="grand-about" popover aria-labelledby="about-title">\r
-    <h2 id="about-title">Grand Music Player JS \xB7 v0.2.3</h2>\r
+    <h2 id="about-title">Grand Music Player JS \xB7 v0.2.4</h2>\r
     <h3>Three projects by <a href="https://travisjmac.com/">Travis MacDonald</a></h3>\r
     <a href="https://github.com/travisjmac/grand-music-player-js">Grand Music Player JS</a>\r
     <a href="https://github.com/travisjmac/grand-backgrounds-js">Grand Backgrounds JS</a>\r
@@ -254,6 +254,8 @@ var playerTemplate = `\r
     <h2 id="visualization-guide-title">Make the music visible.</h2>\r
     <p>Open Configure \u2192 Visualizations for the Backgrounds, MilkDrop and Fireworks tabs, or use the waveform icon to turn your current mix on and off.</p>\r
     <div class="explanation-columns"><div><h3>Backgrounds that move with your music</h3><p>Combine up to five Grand Backgrounds layers. Give each its own shader, colours, blend, morph and switching rhythm. The default mix has two independently randomized layers. Shift+4 starts two random layers and Shift+5 starts four.</p><p>Choose Page background to keep the site visible, or Foreground for an immersive view. Firework lyric particles remain above page content in either mode.</p></div><div><h3>Lyrics with a little magic</h3><p>Regular fireworks start off. The default visualization adds timed firework words that hold in sentence order and then dissolve. The Fireworks tab adds shows or a finite Grand Finale when you want them.</p><p>Lyrics opens the song text. Display options and timing repair stay available through Configure / repair lyrics.</p></div></div>\r
+    <h3>Playlist controls</h3>\r
+    <p>Open Playlist to find Shuffle beside Repeat. Previous retraces the shuffled order. Use a track\u2019s menu to choose Play next.</p>\r
     <h3>MilkDrop</h3>\r
     <p>Press <kbd>Shift + 1</kbd> for MilkDrop alone, or <button type="button" id="openMilkSettings">Open MilkDrop settings</button> to choose a preset. Press Play to see it react to your song. The first selection loads Butterchurn and its presets from jsDelivr.</p>\r
     <details><summary>Mixing, preset timing and performance</summary><div>\r
@@ -262,6 +264,7 @@ var playerTemplate = `\r
     <p><strong>Audio and resolution</strong> \xB7 In Backgrounds, Auto shares MilkDrop\u2019s audio levels during mixes. Player keeps the original response. MilkDrop uses shared levels when available. Set a maximum render resolution in either tab. The player lowers it during slow frames and raises it as performance recovers.</p>\r
     <p><strong>Fireworks</strong> \xB7 Shift+6 turns MilkDrop and Grand Backgrounds off and starts continuous Cinematic fireworks. Use Shift+1\u20135 to bring a background back.</p>\r
     </div></details>\r
+    <p>Right-click the visualization and choose a background layer \u2192 Random effect + colours + morph to change just that layer. Randomize layers changes the whole mix.</p>\r
     <details><summary>Layer colours, morphs and audio response</summary><div><p>Select a layer with 1\u20135, then choose its shader, colours, speed and density. Each layer can hold its look or switch on a timer or beats. Random colours and morphs vary independently. Bass, mid and treble weights control how strongly the music drives the result. Right-click the background for the nested settings menu.</p></div></details>\r
     <details><summary>Render resolution and slower devices</summary><div><p>The render resolution dropdown fits the screen's aspect ratio within your selected size, from 320 \xD7 240 upward. The page and player retain their full size. Lower resolutions soften the image and reduce GPU work. The performance guard can reduce layer count and firework intensity when the frame rate stays low.</p></div></details>\r
     <p><a href="detailed-config-guide.html#visualizations">Read the full visualization and configuration guide</a> \xB7 <a href="workbench.html">Test player settings in the workbench</a></p>\r
@@ -284,7 +287,7 @@ var playerTemplate = `\r
   </section>\r
   `;
 function runPlayer(env) {
-  const { document: document2, window: window2, location, fetch, assetURL, ResizeObserver, MutationObserver, requestAnimationFrame, cancelAnimationFrame, setTimeout, clearTimeout, setInterval, clearInterval } = env;
+  const { document: document2, window: window2, location, fetch, assetURL, ResizeObserver, MutationObserver, requestAnimationFrame, cancelAnimationFrame, setTimeout: setTimeout2, clearTimeout: clearTimeout2, setInterval, clearInterval } = env;
   function loadCoverFlow() {
     (() => {
       const root = document2.querySelector("#flow");
@@ -421,9 +424,9 @@ function runPlayer(env) {
         styleButton.textContent = flat ? "Mini Shelf" : "3D Cover Flow";
         styleButton.title = flat ? "Switch to 3D Cover Flow" : "Switch to Mini Shelf";
         fitDock();
-        paint();
+        paint2();
       };
-      function paint() {
+      function paint2() {
         if (!shelf.clientWidth) return;
         const position = shelf.scrollLeft / stride();
         const middle = Math.abs(position - Math.round(position)) * stride() < 1 ? Math.round(position) : position;
@@ -518,7 +521,7 @@ function runPlayer(env) {
         label.textContent = tracks2[selected][0];
         label.title = tracks2[selected][0];
         title2.title = tracks2[selected][0];
-        paint();
+        paint2();
         root.querySelector(".length").textContent = fmt(tracks2[selected][3]);
         toggle.innerHTML = icon(on ? "pause" : "play");
         toggle.ariaLabel = on ? "Pause" : "Play";
@@ -538,7 +541,7 @@ function runPlayer(env) {
         selected = i;
         state2(!audio.paused);
         tick(t);
-        paint();
+        paint2();
         reveal(i);
       } };
       layouts.set("flow", controller);
@@ -553,7 +556,7 @@ function runPlayer(env) {
         card.onclick = () => choose(i);
         shelf.append(card);
         cards.push(card);
-        paint();
+        paint2();
       };
       controller.refreshCatalog = () => {
         while (cards.length > tracks2.length) cards.pop().remove();
@@ -566,7 +569,7 @@ function runPlayer(env) {
         });
         selected = Math.min(selected, tracks2.length - 1);
         state2(!audio.paused);
-        paint();
+        paint2();
       };
       async function choose(i) {
         if (window2.grandCoverflowHost) {
@@ -631,7 +634,7 @@ function runPlayer(env) {
         wheelTarget += direction;
         go(wheelTarget);
       }, { passive: false });
-      shelf.addEventListener("scroll", paint, { passive: true });
+      shelf.addEventListener("scroll", paint2, { passive: true });
       let previousWidth = 0;
       new ResizeObserver(() => {
         if (!shelf.clientWidth || previousWidth === shelf.clientWidth) return;
@@ -639,7 +642,7 @@ function runPlayer(env) {
         fitDock();
         wheelTarget = void 0;
         shelf.scrollLeft = selected * stride();
-        paint();
+        paint2();
       }).observe(shelf);
       let drag;
       shelf.onpointerdown = (e) => {
@@ -668,7 +671,7 @@ function runPlayer(env) {
       state2(false);
       tick(0);
       if (shelf.clientWidth) shelf.scrollLeft = selected * stride();
-      paint();
+      paint2();
     })();
   }
   function loadCoverDock() {
@@ -679,7 +682,7 @@ function runPlayer(env) {
       const region = document2.getElementById("coverflow");
       let idle, held = false, keyboard = false;
       function expand(open) {
-        clearTimeout(idle);
+        clearTimeout2(idle);
         dock.classList.toggle("expanded", open);
         handle.setAttribute("aria-expanded", String(open));
         handle.setAttribute("aria-label", open ? "Hide playback controls" : "Show playback controls");
@@ -693,9 +696,9 @@ function runPlayer(env) {
         keyboard = footer.contains(document2.activeElement);
       });
       function defer() {
-        clearTimeout(idle);
+        clearTimeout2(idle);
         if (held || keyboard || !dock.classList.contains("expanded")) return;
-        idle = setTimeout(() => expand(false), 3500);
+        idle = setTimeout2(() => expand(false), 3500);
       }
       handle.addEventListener("pointerenter", (event) => {
         if (event.pointerType === "mouse" && !dock.classList.contains("expanded")) expand(true);
@@ -711,7 +714,7 @@ function runPlayer(env) {
       dock.addEventListener("pointerdown", () => {
         keyboard = false;
         held = true;
-        clearTimeout(idle);
+        clearTimeout2(idle);
       });
       function end() {
         if (held) {
@@ -731,7 +734,7 @@ function runPlayer(env) {
         }
         if (e.key === "Tab" || footer.contains(e.target)) {
           keyboard = true;
-          clearTimeout(idle);
+          clearTimeout2(idle);
         }
       });
       dock.addEventListener("focusin", (e) => {
@@ -1440,8 +1443,11 @@ function runPlayer(env) {
   ;
   async function demoText(item) {
     if (!item.url) return "";
+    if (typeof item.lyrics === "string") return item.lyrics;
     if (item.timedText === void 0) {
-      item.timedText = fetch(item.url.replace(/[.]mp3$/i, ".lrc")).then((response) => response.ok ? response.text() : "").catch(() => "");
+      const address = item.url.replace(/[.]mp3(?=$|[?#])/i, ".lrc");
+      if (address === item.url) return "";
+      item.timedText = fetch(address).then((response) => response.ok && !/html/i.test(response.headers.get("content-type") || "") ? response.text() : "").catch(() => "");
     }
     const text = await item.timedText;
     if (!text) delete item.timedText;
@@ -1458,7 +1464,7 @@ function runPlayer(env) {
     const playlistButton = document2.querySelector('.tabs button[aria-controls="queue"]');
     const sharedPlaylist = createPlaylistPanel({ content: get("queue"), anchor: () => get("player"), buttons: [playlistButton] });
     const tabs = document2.querySelectorAll('.tabs button[aria-controls]:not(#more):not([data-visualization-configure]):not([aria-controls="playlistPanel"]):not([aria-controls="lyrics"]):not([aria-controls="library"]):not([aria-controls="appearance"])');
-    const items = window2.grandMusicPlayerOptions.playlist.map((track) => ({ ...track, file: { name: track.name || new URL(track.url).pathname.split("/").pop() || "Track" }, timedText: track.lyrics }));
+    const items = window2.grandMusicPlayerOptions.playlist.map((track) => ({ ...track, ...trackNames(track) }));
     let current = 0;
     let shuffled = false, history = [], remaining = [];
     const shuffleButton = get("shuffle");
@@ -1559,7 +1565,7 @@ function runPlayer(env) {
       const body = get("detailBody");
       const site = get("detailSite");
       get("detailHeading").textContent = lyrics ? "Lyrics" : "Song info";
-      get("detailSong").textContent = item.track?.songTitle || item.file.name.replace(/[.][^.]+$/, "");
+      get("detailSong").textContent = item.title || item.track?.songTitle || item.file.name.replace(/[.][^.]+$/, "");
       site.hidden = true;
       site.removeAttribute("href");
       body.textContent = "Loading\u2026";
@@ -2903,6 +2909,7 @@ function runPlayer(env) {
       if (item.cover !== void 0 && track.cover === void 0) track.cover = item.cover;
       if (item.url && sidecar) get("scanStatus").textContent = "Word timing from the song\u2019s LRC file";
       if (item.info) track.info = item.info;
+      if (item.title) track.songTitle = item.title;
       let savedDelay = 0;
       try {
         savedDelay = Number(storage.getItem(offsetKey()));
@@ -2939,8 +2946,8 @@ function runPlayer(env) {
       new jsmediatags.Reader(file2).setTagsToRead(fields).read({
         onSuccess({ tags }) {
           if (track !== current) return;
-          if (tags.title) track.songTitle = String(tags.title);
-          if (tags.title) title2.textContent = [tags.title, tags.artist].filter(Boolean).join(" \u2014 ");
+          if (tags.title && !item.title) track.songTitle = String(tags.title);
+          if (item.title || tags.title) title2.textContent = [track.songTitle, tags.artist].filter(Boolean).join(" \u2014 ");
           if (track.cover === void 0 && tags.picture?.data) {
             art(new Blob([new Uint8Array(tags.picture.data)], { type: tags.picture.format }));
           }
@@ -3078,7 +3085,7 @@ function runPlayer(env) {
     };
   }
   ;
-  function movePlayer(element, key = "grand-player-position") {
+  function movePlayer(element, key = "grand-player-position", afterReset) {
     const handle = element.querySelector("header");
     const storage = window2.grandPlayerPreferences || localStorage;
     let drag, position, suppressClickUntil = 0;
@@ -3110,6 +3117,7 @@ function runPlayer(env) {
       element.style.removeProperty("top");
       element.dispatchEvent(new Event("playerposition"));
       remember();
+      afterReset?.();
     }
     function clamp() {
       if (!position || document2.body.classList.contains("showtime")) return;
@@ -3164,7 +3172,10 @@ function runPlayer(env) {
     handle.onkeydown = (event) => {
       if (locked()) return;
       if (event.target !== handle) return;
-      if (event.key === "Home") return centre();
+      if (event.key === "Home") {
+        event.preventDefault();
+        return centre();
+      }
       const direction = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
       if (!direction) return;
       event.preventDefault();
@@ -3176,6 +3187,7 @@ function runPlayer(env) {
     window2.addEventListener("resize", clamp);
     new ResizeObserver(clamp).observe(element);
     clamp();
+    centre.place = place;
     return centre;
   }
   function setupEffectsWindow(view) {
@@ -3216,7 +3228,7 @@ function runPlayer(env) {
     function hide() {
       if (!isActive() || document2.hidden) return;
       if (document2.querySelector("dialog[open],:popover-open")) {
-        timer = setTimeout(hide, 5e3);
+        timer = setTimeout2(hide, 5e3);
         return;
       }
       if (main.contains(document2.activeElement)) document2.activeElement.blur();
@@ -3225,11 +3237,11 @@ function runPlayer(env) {
       main.inert = true;
     }
     function refresh() {
-      clearTimeout(timer);
+      clearTimeout2(timer);
       hidden = false;
       document2.body.classList.remove("controls-idle");
       main.inert = false;
-      if (isActive() && !document2.hidden) timer = setTimeout(hide, 5e3);
+      if (isActive() && !document2.hidden) timer = setTimeout2(hide, 5e3);
     }
     function activity(event) {
       if (!revealOnActivity && (hidden || !main.contains(event.target))) return;
@@ -3246,7 +3258,7 @@ function runPlayer(env) {
       if (event.target !== document2.body && event.target !== document2.documentElement) activity(event);
     }
     function visibility() {
-      clearTimeout(timer);
+      clearTimeout2(timer);
       if (document2.hidden) return;
       if (revealOnActivity || !hidden || !isActive()) refresh();
     }
@@ -3256,7 +3268,7 @@ function runPlayer(env) {
     for (const name of events) document2.addEventListener(name, activity, { passive: true });
     document2.addEventListener("visibilitychange", visibility);
     function destroy() {
-      clearTimeout(timer);
+      clearTimeout2(timer);
       main.inert = false;
       document2.body.classList.remove("controls-idle");
       for (const name of events) document2.removeEventListener(name, activity);
@@ -3267,7 +3279,7 @@ function runPlayer(env) {
       window2.removeEventListener("pageshow", visibility);
     }
     function pagehide(event) {
-      if (event.persisted) clearTimeout(timer);
+      if (event.persisted) clearTimeout2(timer);
       else destroy();
     }
     window2.addEventListener("pagehide", pagehide);
@@ -4799,8 +4811,8 @@ function runPlayer(env) {
       document2.dispatchEvent(new CustomEvent("visualizationfinale", { detail: { show: budget, finale } }));
       finaleReadyAt = performance.now() + 1e4;
       grandFinale.disabled = true;
-      clearTimeout(finaleTimer);
-      finaleTimer = setTimeout(() => {
+      clearTimeout2(finaleTimer);
+      finaleTimer = setTimeout2(() => {
         show?.setOptions(qualitySettings());
         controls();
       }, 1e4);
@@ -5037,8 +5049,8 @@ function runPlayer(env) {
     document2.addEventListener("lyricvisibilitychange", lyricVisibility);
     let resizeTimer;
     const fireworksResize = new ResizeObserver(() => {
-      clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(() => {
+      clearTimeout2(resizeTimer);
+      resizeTimer = setTimeout2(() => {
         if (!show || sparks.hidden) return;
         show._resize();
         show._clearTextEffects();
@@ -5244,7 +5256,7 @@ function runPlayer(env) {
           const span = row.children[step2++];
           if (!span) {
             clearInterval(previewTimer);
-            previewTimer = setTimeout(stopPreview, 5e3);
+            previewTimer = setTimeout2(stopPreview, 5e3);
             return;
           }
           span.classList.add("sing", "lit");
@@ -5294,11 +5306,11 @@ function runPlayer(env) {
       milkdrop?.destroy();
       contextMenu?.destroy();
       cancelAnimationFrame(performanceFrame);
-      clearTimeout(finaleTimer);
+      clearTimeout2(finaleTimer);
       document2.removeEventListener("visibilitychange", performanceVisibility);
       document2.removeEventListener("lyricvisibilitychange", lyricVisibility);
       fireworksResize.disconnect();
-      clearTimeout(resizeTimer);
+      clearTimeout2(resizeTimer);
       document2.body.classList.remove("word-fireworks");
       clearInterval(previewTimer);
       media.removeEventListener("play", updatePreview);
@@ -5387,11 +5399,11 @@ function runPlayer(env) {
     }
     function contextActions() {
       contextRegistry.clear();
-      function item(id, label, run, extra = {}) {
+      function item(id, label, run, extra2 = {}) {
         if (run) contextRegistry.set(id, run);
-        return { id, label, run, ...extra };
+        return { id, label, run, ...extra2 };
       }
-      const branch = (id, label, items, extra = {}) => item(id, label, null, { items, ...extra });
+      const branch = (id, label, items, extra2 = {}) => item(id, label, null, { items, ...extra2 });
       const looks = [
         "MilkDrop only",
         "MilkDrop + 1 background \xB7 10s / 10s",
@@ -5822,7 +5834,7 @@ function runPlayer(env) {
     if (item.url && !(item.file instanceof File)) {
       player.clear();
       transport("Loading");
-      title.textContent = item.file.name.replace(/[.]mp3$/i, "");
+      title.textContent = item.title || item.file.name.replace(/[.]mp3$/i, "");
       try {
         const [response, text, image] = await Promise.all([fetch(item.url), demoText(item), demoCover(item)]);
         if (!response.ok) throw new Error("Track unavailable");
@@ -5842,8 +5854,8 @@ function runPlayer(env) {
     const track = item.file;
     visuals.stopPreview();
     clearCover();
-    title.textContent = track.name.replace(/\.[^.]+$/, "") || track.name;
-    title.title = track.name;
+    title.textContent = item.title || track.name.replace(/\.[^.]+$/, "") || track.name;
+    title.title = item.title || track.name;
     transport("Loading");
     byId("screen").hidden = true;
     enableAnalysis();
@@ -5924,7 +5936,7 @@ function runPlayer(env) {
   };
   const largeSpectrum = byId("largeSpectrum");
   window2.grandPlayer = player;
-  movePlayer(byId("workspace"));
+  window2.placePlayer = movePlayer(byId("workspace"), void 0, () => window2.revealPlayer?.()).place;
   setupEffectsWindow(byId("effectsWindow"));
   movePlayer(byId("floatingLyrics"), "grand-lyrics-position");
   const visuals = setupVisuals(player, {
@@ -6204,8 +6216,8 @@ function runPlayer(env) {
       const layerKey = /^[1-5\[\]{}]$/.test(event.key) || event.shiftKey && /^Digit[1-6]$/.test(event.code);
       if (layerKey) {
         shortcutUntil = Date.now() + 2500;
-        clearTimeout(shortcutTimer);
-        shortcutTimer = setTimeout(hudState, 2600);
+        clearTimeout2(shortcutTimer);
+        shortcutTimer = setTimeout2(hudState, 2600);
         hudState();
       }
     });
@@ -6412,7 +6424,7 @@ function runPlayer(env) {
       }
       return item.coverUrl || assetURL("assets/grand-music-player-conductor.png");
     }, syncCatalog = function() {
-      window2.inlineTracks = queue.entries.map((item) => ({ title: item.track?.songTitle || item.file.name.replace(/\.[^.]+$/, "").replaceAll("-", " "), url: item.url || "", cover: imageFor(item), seconds: 272 }));
+      window2.inlineTracks = queue.entries.map((item) => ({ title: item.title || item.track?.songTitle || item.file.name.replace(/\.[^.]+$/, "").replaceAll("-", " "), url: item.url || "", cover: imageFor(item), seconds: 272 }));
       songs.splice(0, songs.length, ...window2.inlineTracks.map((item) => [item.title, "", "cover", item.seconds]));
       if (!songs.length) {
         window2.inlineTracks = [{ title: "Open music", cover: assetURL("assets/grand-music-player-conductor.png"), seconds: 0 }];
@@ -6455,7 +6467,7 @@ function runPlayer(env) {
         button.type = "button";
         button.dataset.playerLayout = value;
         button.setAttribute("aria-label", names[value]);
-        if (options.previewOnly) button.textContent = names[value];
+        if (options.previewOnly || navRoot.hidden) button.textContent = names[value];
         else {
           const key = value === "classic" ? "standard" : value, descriptions = { classic: "Full deck with an integrated playlist and lyrics.", coverflow: "Browse your music through its cover art.", slimline: "A compact bar with independent popup windows." };
           button.innerHTML = '<span class="layout-image"><img src="assets/screenshots/layout-' + key + '.jpg" alt="" draggable="false" width="650" height="260"></span><span class="layout-copy"><strong>' + names[value] + "</strong><small>" + descriptions[value] + "</small></span>";
@@ -6478,6 +6490,17 @@ function runPlayer(env) {
       host.querySelector(".flow-settings").hidden = controls.settings === false;
       host.querySelector(".flow-visuals").hidden = controls.visualizations === false;
       window2.grandSlimline?.sync();
+    }, revealRestored = function() {
+      if (layout === "coverflow" || window2.playerMaximize.active || document2.body.classList.contains("showtime")) return;
+      const box = workspace.getBoundingClientRect();
+      if (box.top >= 0 && box.left >= 0 && box.bottom <= innerHeight && box.right <= innerWidth) return;
+      if (document2.body.dataset.playerPlacement === "inline") {
+        workspace.scrollIntoView({ block: "nearest" });
+        return;
+      }
+      const floating = workspace.classList.contains("floating");
+      workspace.classList.add("floating");
+      window2.placePlayer(floating ? { x: box.left, y: box.top } : { x: (innerWidth - workspace.offsetWidth) / 2, y: (innerHeight - workspace.offsetHeight) / 2 });
     }, setPlacement = function(value) {
       if (layout === "classic" && ["left", "right"].includes(value)) {
         window2.playerMaximize.set(true, value === "left" ? "top-left" : "right");
@@ -6627,6 +6650,7 @@ function runPlayer(env) {
       document2.dispatchEvent(new Event("playerlayoutchange"));
       return true;
     }
+    window2.revealPlayer = revealRestored;
     menu.querySelector("select").onchange = (event) => setLayout(event.target.value);
     menu.querySelector('[aria-label="Player placement"]').onchange = (event) => setPlacement(event.target.value);
     host.querySelector(".flow-playlist").onclick = () => {
@@ -6694,6 +6718,7 @@ function runPlayer(env) {
         startupRestorePin = null;
         setPlacement(pin);
       }
+      if (!event.detail.minimized) revealRestored();
     });
     const configured = options.layout === "standard" ? "classic" : options.layout;
     const initial = location.hash.includes("slimline") ? "slimline" : location.hash.includes("coverflow") || location.hash === "#flow" ? "coverflow" : location.hash.includes("classic") || location.hash.includes("standard") ? "classic" : configured || "classic";
@@ -6749,9 +6774,59 @@ function detectContentTarget(doc = document) {
   if (found.some((item) => item !== best && best.score - item.score < 10 && !best.element.contains(item.element) && !item.element.contains(best.element))) return { element: null, reason: "ambiguous" };
   return { element: best.element, reason: best.reason };
 }
+var panels = { dark: [8, 13, 29], light: [247, 249, 253] };
+var colours = /* @__PURE__ */ new Map();
+var paint;
+function readColour(value) {
+  if (!colours.has(value)) {
+    if (!paint) {
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 1;
+      paint = canvas.getContext("2d", { willReadFrequently: true });
+    }
+    if (colours.size > 500) colours.clear();
+    paint.clearRect(0, 0, 1, 1);
+    paint.fillStyle = "#000";
+    paint.fillStyle = value;
+    paint.fillRect(0, 0, 1, 1);
+    colours.set(value, [...paint.getImageData(0, 0, 1, 1).data]);
+  }
+  return colours.get(value);
+}
+var over = (top, alpha, under) => under.map((value, index) => top[index] * alpha + value * (1 - alpha));
+function contrast(one, two) {
+  const [a, b] = [one, two].map((colour) => {
+    const [r, g, b2] = colour.map((value) => (value /= 255) <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b2;
+  });
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+function panelTone(element, alpha = 0.8) {
+  const doc = element.ownerDocument, view = doc.defaultView, walker = doc.createTreeWalker(element, view.NodeFilter.SHOW_TEXT);
+  const dark = over(panels.dark, alpha, [255, 255, 255]), light = over(panels.light, alpha, [0, 0, 0]);
+  let node, seen = 0, all = 0, needLight = 0;
+  while (seen < 400 && (node = walker.nextNode())) {
+    const letters = node.data.replace(/\s+/g, "").length, parent = node.parentElement;
+    if (!letters || !parent || parent.closest("script,style,noscript,template,grand-music-player")) continue;
+    seen++;
+    const style = view.getComputedStyle(parent);
+    if (style.visibility !== "visible" || !parent.getClientRects().length) continue;
+    let surface = parent, own = false;
+    while (surface && surface !== element && !own) {
+      own = readColour(view.getComputedStyle(surface).backgroundColor)[3] > 200;
+      surface = surface.parentElement;
+    }
+    if (own) continue;
+    const [r, g, b, a] = readColour(style.color), text = [r, g, b], opacity = a / 255;
+    const onLight = contrast(over(text, opacity, light), light), onDark = contrast(over(text, opacity, dark), dark);
+    all += letters;
+    if (onLight >= 4.5 && onLight > onDark) needLight += letters;
+  }
+  return all && needLight / all >= 0.8 ? "light" : "dark";
+}
 function createContentBackdrop({ root, target, opacity = 0.8, doc = document }) {
   const view = doc.defaultView, auto = target === "auto", amount = Number(opacity), alpha = Math.max(0, Math.min(1, Number.isFinite(amount) ? amount : 0.8));
-  let selected = null, reason = "disabled", saved = null, applied = null, frame = 0, timer = 0, searched = 0, stale = true, wasActive = false, destroyed = false;
+  let selected = null, reason = "disabled", tone = "dark", saved = null, applied = null, appliedTone = null, frame = 0, timer = 0, searched = 0, stale = true, wasActive = false, destroyed = false;
   const isActive = () => root.classList.contains("visualizations-on") && root.dataset.visualizationPlacement === "background";
   function restore() {
     if (selected && saved && selected.style.getPropertyValue("background-color") === applied && selected.style.getPropertyPriority("background-color") === "important") {
@@ -6784,6 +6859,7 @@ function createContentBackdrop({ root, target, opacity = 0.8, doc = document }) 
       restore();
       selected = next.element;
     }
+    tone = selected ? panelTone(selected, alpha) : "dark";
   }
   function apply() {
     wasActive = isActive();
@@ -6792,10 +6868,17 @@ function createContentBackdrop({ root, target, opacity = 0.8, doc = document }) 
       return;
     }
     const value = selected.style.getPropertyValue("background-color"), priority = selected.style.getPropertyPriority("background-color");
-    if (saved && value === applied && priority === "important") return;
+    const colour = "rgb(" + panels[tone].join(" ") + " / " + alpha + ")", paintPanel = () => {
+      selected.style.setProperty("background-color", colour, "important");
+      applied = selected.style.getPropertyValue("background-color");
+      appliedTone = tone;
+    };
+    if (saved && value === applied && priority === "important") {
+      if (appliedTone !== tone) paintPanel();
+      return;
+    }
     saved = { value, priority, shorthand: selected.style.getPropertyValue("background"), shorthandPriority: selected.style.getPropertyPriority("background") };
-    selected.style.setProperty("background-color", "rgb(8 13 29 / " + alpha + ")", "important");
-    applied = selected.style.getPropertyValue("background-color");
+    paintPanel();
   }
   function refresh() {
     if (destroyed) return;
@@ -6828,7 +6911,15 @@ function createContentBackdrop({ root, target, opacity = 0.8, doc = document }) 
   const rootObserver = new view.MutationObserver(schedule);
   rootObserver.observe(root, { attributes: true, attributeFilter: ["class", "data-visualization-placement"] });
   const pageObserver = new view.MutationObserver(pageChanged);
-  if (auto || typeof target === "string") pageObserver.observe(doc.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["class", "style", "hidden", "aria-hidden", "id", "role"] });
+  const scheme = view.matchMedia("(prefers-color-scheme:dark)"), recoloured = (event) => {
+    if (event.propertyName === "color") pageChanged();
+  };
+  if (auto || typeof target === "string") {
+    pageObserver.observe(doc.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["class", "style", "hidden", "aria-hidden", "id", "role", "data-theme"] });
+    pageObserver.observe(doc.documentElement, { attributes: true, attributeFilter: ["class", "style", "data-theme"] });
+    scheme.addEventListener("change", pageChanged);
+    doc.addEventListener("transitionend", recoloured);
+  }
   view.addEventListener("resize", pageChanged);
   root.addEventListener("effectschange", schedule);
   refresh();
@@ -6841,6 +6932,9 @@ function createContentBackdrop({ root, target, opacity = 0.8, doc = document }) 
   }, get reason() {
     current();
     return reason;
+  }, get tone() {
+    current();
+    return tone;
   }, destroy() {
     destroyed = true;
     if (frame) view.cancelAnimationFrame(frame);
@@ -6848,6 +6942,8 @@ function createContentBackdrop({ root, target, opacity = 0.8, doc = document }) 
     rootObserver.disconnect();
     pageObserver.disconnect();
     view.removeEventListener("resize", pageChanged);
+    scheme.removeEventListener("change", pageChanged);
+    doc.removeEventListener("transitionend", recoloured);
     root.removeEventListener("effectschange", schedule);
     restore();
     selected = null;
@@ -6868,6 +6964,34 @@ function dependency(src, globalName) {
     document.head.append(script);
   }));
   return dependencyLoads.get(src);
+}
+async function extra(src, globalName, missing, limit = 8e3) {
+  let timer;
+  try {
+    await Promise.race([dependency(src, globalName), new Promise((resolve, reject) => {
+      timer = setTimeout(() => {
+        dependencyLoads.delete(src);
+        reject(new Error(globalName + " did not load within " + limit / 1e3 + " seconds"));
+      }, limit);
+    })]);
+    if (!window[globalName]) {
+      dependencyLoads.delete(src);
+      throw new Error(globalName + " did not start");
+    }
+  } catch (error) {
+    missing.push(globalName);
+    console.warn("Grand Music Player: " + error.message + ". The player works without it; mount again to retry.");
+  } finally {
+    clearTimeout(timer);
+  }
+}
+var transparent = (style) => /^(transparent|rgba\(.*, 0\))$/.test(style.backgroundColor) && style.backgroundImage === "none";
+function stackingProblem(host) {
+  const html = getComputedStyle(document.documentElement), body = getComputedStyle(document.body);
+  const layered = (style) => style.position !== "static" && style.zIndex !== "auto" || ["fixed", "sticky"].includes(style.position) || style.transform !== "none" || style.filter !== "none" || style.perspective !== "none" || style.isolation === "isolate" || style.opacity !== "1" || style.mixBlendMode !== "normal" || /paint|layout|strict|content/.test(style.contain) || /transform|filter|opacity|perspective/.test(style.willChange);
+  for (let node = host.parentElement; node && node !== document.body && node !== document.documentElement; node = node.parentElement) if (layered(getComputedStyle(node))) return "the player sits inside an element with its own stacking layer, so visuals may cover page content. Mount it directly in <body>";
+  if (!transparent(html) && !transparent(body) && !layered(body)) return 'both <html> and <body> have a background, so <body> hides the visuals. Keep one of them, or add "isolation: isolate" to <body>';
+  return "";
 }
 function createEnvironment(root, shadow, options, assetBase) {
   const nativeDocument = document, nativeWindow = window, abort = new AbortController(), rafs = /* @__PURE__ */ new Set(), timeouts = /* @__PURE__ */ new Set(), intervals = /* @__PURE__ */ new Set(), observers = /* @__PURE__ */ new Set(), values = /* @__PURE__ */ Object.create(null);
@@ -6968,6 +7092,15 @@ function createEnvironment(root, shadow, options, assetBase) {
     }
   };
 }
+function trackNames(track) {
+  let file = new URL(track.url).pathname.split("/").pop();
+  try {
+    file = decodeURIComponent(file);
+  } catch {
+  }
+  const supplied = String(track.name || track.title || "").trim(), stem = file.replace(/\.[^.]+$/, "");
+  return { title: [file, stem].includes(supplied) ? "" : supplied, file: { name: supplied || file || "Track" } };
+}
 function normalizedOptions(options) {
   const result = { layout: "standard", placement: "floating", minimized: false, askToPlayOnLoad: false, ignoreUserConfig: true, autoHide: true, ...options };
   result.playlist = (Array.isArray(options.playlist) ? options.playlist : []).map((track) => {
@@ -6997,11 +7130,14 @@ function applySettings(app, options) {
   }
   const settings = options.visualizations;
   if (settings) {
+    const chosen = (value) => value && value !== "off", backgrounds = !!window.GrandBackgrounds;
     const milk = settings.milkdrop;
     change("backgroundResolution", settings.renderResolution);
     if (settings.enabled) {
-      if (settings.background && !milk?.enabled) app.visuals.setBackground(settings.background);
-      change("showPreset", settings.preset || "off");
+      const unchosen = settings.background === void 0 && settings.preset === void 0 && !milk?.enabled;
+      if (backgrounds && unchosen) app.visuals.randomLayers(2);
+      if (backgrounds && chosen(settings.background) && !milk?.enabled) app.visuals.setBackground(settings.background);
+      if (!app.missing.includes("GrandFireworks")) change("showPreset", unchosen ? "lyrics" : settings.preset || "off");
     }
     for (const [id, value] of Object.entries(settings.controls || {})) change(id, value);
     if (milk) {
@@ -7009,7 +7145,7 @@ function applySettings(app, options) {
       for (const [key, id] of Object.entries(fields)) change(id, milk[key]);
       if (settings.enabled && milk.enabled) {
         const mix = ["solo", "blend", "cycle"].includes(milk.mix) ? milk.mix : "solo";
-        app.visuals.milkdrop.start(mix, milk.preset, settings.background);
+        app.visuals.milkdrop.start(backgrounds ? mix : "solo", milk.preset, chosen(settings.background) ? settings.background : void 0);
       }
     }
     if (settings.enabled) app.window.grandVisualizationPlacement.choose(settings.placement || "background");
@@ -7026,30 +7162,35 @@ async function mount(options = {}) {
   host.style.display = "contents";
   const shadow = host.attachShadow({ mode: "open" }), root = document.createElement("div");
   root.className = "grand-player-root";
-  root.innerHTML = playerTemplate;
-  root.querySelectorAll(".grand-brand,.music-intro,.layout-previews,.visualization-explainer,#configuration,#site-content").forEach((node) => node.remove());
+  const template = document.createElement("template");
+  template.innerHTML = playerTemplate;
+  const parts = template.content;
+  parts.querySelectorAll(".grand-brand,.music-intro,.layout-previews,.visualization-explainer,#configuration,#site-content").forEach((node) => node.remove());
   const choices = document.createElement("section");
   choices.className = "layout-previews";
   choices.hidden = true;
   choices.innerHTML = '<div class="layout-options"></div>';
-  root.append(choices);
-  for (const node of root.querySelectorAll("[src],[href]")) for (const attribute of ["src", "href"]) {
+  parts.append(choices);
+  for (const node of parts.querySelectorAll("[src],[href]")) for (const attribute of ["src", "href"]) {
     const path = node.getAttribute(attribute);
     if (path && !path.startsWith("#")) node.setAttribute(attribute, new URL(path, base).href);
   }
+  root.append(parts);
   const sheet = document.createElement("link");
   sheet.rel = "stylesheet";
   sheet.href = new URL("GrandMusicPlayerUI.css", bundleURL).href;
   const styled = new Promise((resolve, reject) => {
     sheet.onload = resolve;
     sheet.onerror = () => reject(new Error("Player stylesheet failed to load."));
+    setTimeout(sheet.onerror, 3e4);
   });
   shadow.append(sheet, root);
   target.append(host);
   instances.set(target, host);
-  let env, app, contentBackdrop;
+  const missing = [];
+  let env, app, contentBackdrop, pageMenu;
   try {
-    await Promise.all([styled, dependency(new URL("../vendor/GrandBackgrounds.js", bundleURL).href, "GrandBackgrounds"), dependency(new URL("../vendor/jsmediatags.min.js", bundleURL).href, "jsmediatags"), dependency("https://cdn.jsdelivr.net/gh/travisjmac/grand-fireworks-js@v1.11.1/dist/GrandFireworks.min.js", "GrandFireworks")]);
+    await Promise.all([styled, extra(new URL("../vendor/GrandBackgrounds.js", bundleURL).href, "GrandBackgrounds", missing), extra(new URL("../vendor/jsmediatags.min.js", bundleURL).href, "jsmediatags", missing), extra("https://cdn.jsdelivr.net/gh/travisjmac/grand-fireworks-js@v1.11.1/dist/GrandFireworks.min.js", "GrandFireworks", missing)]);
     if (settings.visualizations?.enabled) {
       settings.visualizationPlacement = settings.visualizations.placement === "foreground" ? "foreground" : "background";
     }
@@ -7057,9 +7198,28 @@ async function mount(options = {}) {
     app = runPlayer(env);
     app.root = root;
     app.window = env.window;
+    app.missing = missing;
     await app.ui.ready;
     contentBackdrop = createContentBackdrop({ root, target: settings.contentTarget, opacity: settings.contentBackdropOpacity });
     applySettings(app, settings);
+    const inBackground = () => root.classList.contains("visualizations-on") && root.dataset.visualizationPlacement === "background";
+    pageMenu = (event) => {
+      if (event.defaultPrevented || !inBackground() || ![document.body, document.documentElement].includes(event.target)) return;
+      event.preventDefault();
+      shadow.getElementById("stage").dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: event.clientX, clientY: event.clientY }));
+    };
+    document.addEventListener("contextmenu", pageMenu);
+    let warned = false;
+    const warn = () => {
+      if (warned || !inBackground()) return;
+      const problem = stackingProblem(host);
+      if (problem) {
+        warned = true;
+        console.warn("Grand Music Player: " + problem + ".");
+      }
+    };
+    root.addEventListener("effectschange", warn);
+    warn();
     if (settings.placement === "inline") {
       host.style.display = "block";
       host.style.minHeight = "640px";
@@ -7071,7 +7231,12 @@ async function mount(options = {}) {
       return contentBackdrop.target;
     }, get contentDetectionReason() {
       return contentBackdrop.reason;
+    }, get contentPanelTone() {
+      return contentBackdrop.tone;
+    }, get unavailable() {
+      return [...missing];
     }, refreshContentTarget: () => contentBackdrop.refresh(), destroy() {
+      document.removeEventListener("contextmenu", pageMenu);
       contentBackdrop.destroy();
       app.window.grandDisplayActions?.stop();
       app.visuals.destroy();
@@ -7081,6 +7246,7 @@ async function mount(options = {}) {
       instances.delete(target);
     } };
   } catch (error) {
+    document.removeEventListener("contextmenu", pageMenu);
     contentBackdrop?.destroy();
     app?.visuals.destroy();
     app?.player.destroy();
@@ -7090,7 +7256,7 @@ async function mount(options = {}) {
     throw error;
   }
 }
-var GrandMusicPlayerUI_module_default = { mount, version: "0.2.3" };
+var GrandMusicPlayerUI_module_default = { mount, version: "0.2.4" };
 export {
   GrandMusicPlayerUI_module_default as default,
   mount

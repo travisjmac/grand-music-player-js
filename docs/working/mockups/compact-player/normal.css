@@ -6,14 +6,24 @@
 .normal .n-head:before{content:'▥';color:var(--accent);font-size:20px}
 .normal .minimize,.normal .advanced,.normal .maximize,.normal .n-options button,.normal .visual-switch,.normal select{height:32px;width:auto;padding:0 9px;border:1px solid #ffffff25;border-radius:7px;background:#ffffff09;color:#dee5ff;font:600 12px "Segoe UI",sans-serif;cursor:pointer}
 .normal .n-display{background:#080c1f;border:1px solid #080b18;padding:12px;border-radius:10px;gap:14px}
-.normal .normal-art{width:32%;aspect-ratio:1;border-radius:7px;object-fit:cover}
+.normal .normal-cover{position:relative;width:32%;flex:none;aspect-ratio:1}
+.normal .normal-cover-play{display:block;width:100%;height:100%;border-radius:7px;overflow:hidden}
+.normal .normal-art{display:block;width:100%;height:100%;object-fit:cover}
+.normal .normal-cover-icon{position:absolute;inset:0;display:grid;place-items:center;background:#0009;border-radius:7px;opacity:0;color:white;pointer-events:none}
+.normal .normal-cover-icon svg{width:36px;height:36px;padding:7px;box-sizing:content-box;border-radius:50%;background:#080c21cc}
+.normal .normal-cover:hover .normal-cover-icon,.normal .normal-cover-play:focus-visible .normal-cover-icon{opacity:1}
+.normal .normal-upload{position:absolute;bottom:4px;right:4px;width:30px;height:30px;background:#080c21dd;border:1px solid #ffffff70;border-radius:6px;color:white}
+.normal .normal-upload svg{width:17px;height:17px}
+@media(hover:none){.normal .normal-cover-icon{opacity:1;background:transparent}}
+.normal .normal-cover-play:focus-visible .normal-cover-icon{background:#0009}
 .normal .n-info{flex:1;min-width:0}
 .normal .n-status{display:flex;justify-content:space-between;font:12px/1.5 Consolas,monospace;color:#b3bfd8}
 .normal .normal-state{color:#81e8ca}
 .normal .normal-name{display:block;font-size:19px;margin-top:8px;line-height:1.16;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .normal .normal-artist{font-size:13px;color:#bdc4df;margin-top:4px}
 .normal canvas{display:block;width:100%;height:48px;margin-top:8px}
-.normal .normal-line{min-height:45px;display:grid;align-items:center;text-align:center;font:600 15px/1.35 "Segoe UI";color:#ffe38c;padding:6px 0;overflow-wrap:anywhere}
+.normal .normal-line{height:calc(2lh + 12px);min-height:0;overflow:auto;scrollbar-gutter:stable both-edges;display:grid;align-items:safe center;text-align:center;font:600 15px/1.35 "Segoe UI";color:#ffe38c;padding:6px 0;overflow-wrap:anywhere}
+@media(max-width:480px){.normal .normal-line{height:calc(3lh + 12px)}}
 .normal input{position:static;opacity:1;accent-color:#ffda63;height:22px}
 .normal .normal-seek{width:100%;display:block}
 .normal .n-controls{padding:8px 4px 12px;gap:5px}
@@ -35,7 +45,7 @@
 .max-player #normal{display:flex;min-height:100dvh;padding:68px 14px 18px;align-items:flex-end;justify-content:center}
 .max-player #normal .player{background:#090e21c7;backdrop-filter:blur(18px);margin:0;width:min(920px,100%);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:12px}
 .max-player .normal :is(.n-head,.n-display,.normal-line,.normal-list){grid-column:1/-1}
-.max-player .normal .normal-art{width:78px}
+.max-player .normal .normal-cover{width:78px}
 .max-player .normal .n-display{background:transparent;border:0;padding:4px 10px}
 .max-player .normal .n-info{display:grid;grid-template-columns:1fr 43%;grid-template-rows:auto auto auto;gap:0 12px}
 .max-player .normal canvas{grid-column:2;grid-row:1/4;height:65px}
@@ -65,7 +75,7 @@
 .normal .n-options :is(button,select,label){font-size:11px;padding:0 6px}
 .normal .n-head{font-size:12px}
 .normal .n-controls{gap:1px}
-.normal .normal-art{width:27%}
+.normal .normal-cover{width:27%}
 }
 
 
@@ -137,3 +147,4 @@ body:has(section:not([hidden]) .visual-switch) .global-visual{display:none}
 .mini-player>.floating .meta{min-width:0}
 .mini-player>.floating .meta strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:410px){.mini-player>.floating{gap:3px}.mini-player>.floating .art{width:32px;height:32px}.mini-player>.floating .meta span{display:none}.normal .n-head{flex-wrap:wrap}}
+.normal-cover-icon{transition:opacity 500ms ease;transition-delay:0ms}.normal-cover-play:hover .normal-cover-icon{transition-delay:1000ms}.normal-cover-play:focus-visible .normal-cover-icon{transition-delay:0ms}

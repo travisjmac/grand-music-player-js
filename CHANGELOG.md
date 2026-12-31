@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.4
+
+- Add a configuration preview, copyable embed settings, and a separate methods and properties reference.
+
+- Stop embeds requesting the site logo and preview pictures from the host page's folder.
+- Show the playlist `name` (or `title`) supplied by the page instead of the song's embedded title. Embedded tags still apply when the name is missing or is just the file name, and still add the artist. Encoded file names appear as words.
+- Never read the audio file, or a website's "not found" page, as lyrics. `lyrics: ""` means none, and no `.lrc` file is requested.
+- Reset a player inside the visible window when its title bar is double-clicked or Home is pressed.
+- Keep Page background visuals behind ordinary page content in embeds, so text stays visible and links work without any CSS on the host page. A console warning explains the few page layouts that still prevent this.
+- Match the content panel to the page's own text: dark text gets a light panel and light text keeps the dark one, both at `contentBackdropOpacity`. Mixed or mid-grey text keeps the dark panel. Text is never recoloured. Read `contentPanelTone` on the mounted player.
+- Mount and play embeds when Fireworks, Grand Backgrounds or the tag reader fails to load or takes over eight seconds. `unavailable` lists what is missing, and the next mount tries again.
+- Restore a minimized player inside the visible window. Inline players scroll into view.
+- Show two random morphing layers and lyric fireworks when an embed enables visualizations without choosing any. Explicit choices, including `off`, still win.
+
 ## 0.2.3
 
 - Add on-demand MilkDrop presets, timed and beat-driven morphs, shared audio response, resolution controls and adaptive FPS protection.
