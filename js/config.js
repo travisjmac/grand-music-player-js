@@ -1,11 +1,15 @@
 function updateConfiguration() {
   byId('current-config-code').textContent = [
+    '<div id="music"></div>',
+    '<script src="https://cdn.jsdelivr.net/gh/travisjmac/grand-music-player-js@main/dist/GrandMusicPlayer.min.js"></script>',
+    '<script>',
     'const player = GrandMusicPlayer({',
     '  target: document.querySelector("#music")',
     '});',
     'player.audio.volume = ' + Number(audio.volume.toFixed(2)) + ';',
     'player.audio.muted = ' + audio.muted + ';',
-    'player.audio.loop = ' + audio.loop + ';'
+    'player.audio.loop = ' + audio.loop + ';',
+    '</script>'
   ].join('\n');
 }
 

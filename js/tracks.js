@@ -1,6 +1,7 @@
 // Demo additions. Files and optional artwork stay in this browser.
 function setupTracks({ audio, openTrack, setCover, title }) {
   const get = id => document.getElementById(id);
+  const storage=window.grandPlayerPreferences||localStorage;
   const words = get('words');
   const message = get('message');
   let current, cues = [], last = -1, lastWord = -1;
@@ -9,14 +10,62 @@ function setupTracks({ audio, openTrack, setCover, title }) {
   let detected, needsTiming = false;
   let started = false, attempted = false;
   const isMP3 = track => /[.]mp3$/i.test(track?.file.name || '');
+  const repairToggle=get('repairTiming'),gapInput=get('repairGap'),repairStatus=get('repairStatus');
+  const lyricsEnabled=()=>get('placement').value!=='off';
+  const gapLimit=()=>Math.max(3,Math.min(60,Number(gapInput.value)||10));
+  try {
+    repairToggle.checked=storage.getItem('grand-player-repair-timing')!=='false';
+    gapInput.value=storage.getItem('grand-player-repair-gap')||'10';
+    const placement=get('placement'),saved=storage.getItem('grand-player-lyric-placement');
+    if([...placement.options].some(option=>option.value===saved&&!option.disabled))placement.value=saved;
+  } catch { /* Settings still work for this session. */ }
+  async function prepareRepair(pending,text,duration) {
+    try {
+      pending.key=await lyricRepairKey(current.file,text,gapLimit()).catch(()=>null);
+      if(pending!==mapping||!lyricsEnabled())return;
+      const stored=await timingCache('readonly',pending.key).catch(()=>null);
+      if(pending!==mapping||!lyricsEnabled())return;
+      if(validTimingCache(stored,duration)) {
+        pending.cache=stored;
+      } else {
+        repairStatus.textContent='Analysing local audio structure…';
+        pending.profile=await scanSong(current.file);
+      }
+      if(pending!==mapping||!lyricsEnabled())return;
+      if(!pending.cache&&!pending.profile)repairStatus.textContent='Audio timing unavailable; original timing kept.';
+      readLyrics(source,detected);
+    } catch {
+      if(pending===mapping)repairStatus.textContent='Could not analyse timing; original timing kept.';
+    }
+  }
   function readLyrics(text = '', transcript = current?.transcript) {
     source = text;
     detected = transcript;
     const duration = audio.duration;
     mappedDuration = duration;
+    const signature=text+'\u0000'+duration+'\u0000'+gapLimit();
+    if(mapping&&mapping.signature!==signature)mapping=null;
     const result = mapLyrics(text, duration, mapping?.profile);
+    const diagnosis=inspectLyricTiming(result,duration,gapLimit());
+    const canRepair=lyricsEnabled()&&repairToggle.checked&&text.trim()&&Number.isFinite(duration)&&duration>0&&duration<=900;
+    if(canRepair&&mapping?.cache) {
+      result.cues=structuredClone(mapping.cache.cues);
+      result.timing=mapping.cache.timing;
+      repairStatus.textContent='Saved audio timing loaded from this browser.';
+    } else if(canRepair&&mapping?.profile) {
+      const repair=repairLyricTiming(result,mapping.profile,duration,gapLimit());
+      repairStatus.textContent=repair.changed?'Timing repaired from audio · estimated':diagnosis.gaps.length?'Long gaps analysed; plausible supplied timing kept.':'Timing checked.';
+      if((repair.changed||diagnosis.gaps.length)&&!mapping.saved) {
+        const pending=mapping;
+        pending.saved=true;
+        const record={key:pending.key,version:LYRIC_REPAIR_VERSION,timing:result.timing,cues:structuredClone(result.cues),updatedAt:Date.now()};
+        if(validTimingCache(record,duration)&&pending.key)timingCache('readwrite',pending.key,record).then(()=>{
+          if(pending===mapping&&lyricsEnabled())repairStatus.textContent=repair.changed?'Audio timing repaired and saved in this browser · estimated':'Timing check saved in this browser; supplied anchors kept.';
+        }).catch(()=>{if(pending===mapping)repairStatus.textContent='Timing repaired for this session; browser storage unavailable.'});
+      }
+    }
     needsTiming = !text.trim() || result.untimed || result.estimated;
-    if (transcript?.length) {
+    if (transcript?.length&&!mapping?.cache&&!mapping?.profile) {
       if (!text.trim()) {
         result.cues = vocalCues(transcript);
         result.timing = 'Whisper · English';
@@ -25,14 +74,9 @@ function setupTracks({ audio, openTrack, setCover, title }) {
         if (!matched) result.timing = 'Estimated · no match';
       }
     }
-    // A duration estimate can run far ahead of the singer during an intro.
-    // Show the supplied text without highlighting until vocal anchors arrive.
-    if (result.untimed && isMP3(current) && auto.value !== 'manual' &&
-        (!transcript?.length || result.timing === 'Estimated · no match')) {
-      result.cues = [];
-      result.timing = !started && auto.value === 'during' ? 'Scan on play' : 'Waiting for vocal timing';
-    }
     cues = result.cues;
+    const fullText=cues.length?cues.map(cue=>cue.parts.map(part=>part.word).join('').trim()).filter(Boolean).join('\n'):text.trim();
+    if(get('lyricText').value!==fullText)get('lyricText').value=fullText;
     last = -1;
     words.replaceChildren();
     get('timing').textContent = result.timing;
@@ -40,15 +84,14 @@ function setupTracks({ audio, openTrack, setCover, title }) {
     if (!cues.length) words.textContent = plain || 'Add an LRC, VTT, SRT or text file to this track.';
     words.scrollTop = 0;
     displayLyrics();
-
-    const estimate = (result.untimed || result.estimated) && (!isMP3(current) || auto.value === 'manual');
-    if (estimate && current && Number.isFinite(duration) && duration > 0 && duration <= 900 && !mapping) {
-      const pending = mapping = {};
-      scanSong(current.file).then(profile => {
-        if (pending !== mapping || !profile) return;
-        pending.profile = profile;
-        if (source) readLyrics(source,detected);
-      }).catch(() => { /* Keep duration-based timing if decoding is unavailable. */ });
+    if(!recognizer.busy)scan.textContent=text.trim()?'Repair timing':'Scan vocals';
+    updateLyricActions();
+    if(canRepair&&diagnosis.needed&&current&&!mapping) {
+      repairStatus.textContent='Checking saved timing…';
+      const pending=mapping={signature};
+      prepareRepair(pending,text,duration);
+    } else if(!canRepair) {
+      repairStatus.textContent=lyricsEnabled()?'':'Lyrics off; audio analysis disabled.';
     }
   }
   audio.addEventListener('durationchange', () => {
@@ -85,8 +128,8 @@ function setupTracks({ audio, openTrack, setCover, title }) {
     get('lyricOffset').textContent = (delayMs > 0 ? '+' : '') + delayMs + ' ms';
     if (current && save) {
       try {
-        if (delayMs) localStorage.setItem(offsetKey(), String(delayMs));
-        else localStorage.removeItem(offsetKey());
+        if (delayMs) storage.setItem(offsetKey(), String(delayMs));
+        else storage.removeItem(offsetKey());
       } catch { /* The adjustment still works in this session. */ }
     }
     sync();
@@ -108,28 +151,57 @@ function setupTracks({ audio, openTrack, setCover, title }) {
     return cue ? cue.parts.map(part => part.word).join('') : '';
   }
   const placement = get('placement');
+  const placementSettings=get('placementSettings');
+  get('configureLyrics').onclick=()=>get('lyricSettings').showModal();
+  placementSettings.onchange=()=>{placement.value=placementSettings.value;placement.dispatchEvent(new Event('change'));};
   const bar = get('lyricBar'), popup = get('floatingLyrics'), line = get('floatingLine'), stageText = get('showLine');
   const frameButton = get('ghost');
-  let mirror, plain = '', spans = [], painted = -1;
+  let mirror, plain = '', spans = [], stageSpans=[], painted = -1,displayState='',previewingLyrics=false;
+  document.addEventListener('lyricpreviewchange',event=>{
+    previewingLyrics=event.detail===true;stageSpans=[];
+    if(previewingLyrics&&mirror===stageText)mirror=null;
+  });
+  const displayMode=()=>[placement.value,get('fullShow').checked&&!get('fullShow').disabled,document.body.classList.contains('showtime'),document.body.classList.contains('word-fireworks'),document.body.classList.contains('visualizations-on')].join(':');
   function displayLyrics() {
-    const fullscreen = get('fullShow').checked && !get('fullShow').disabled;
+    const fullscreen = document.body.classList.contains('visualizations-on')||document.body.classList.contains('showtime')||get('fullShow').checked && !get('fullShow').disabled;
     const stageOption = placement.querySelector('[value=stage]');
     stageOption.disabled = !fullscreen;
     if (!fullscreen && placement.value === 'stage') placement.value = 'bar';
-    bar.hidden = placement.value !== 'bar' || (!cues.length && !plain);
+    placementSettings.replaceChildren(...[...placement.options].map(option=>option.cloneNode(true)));
+    placementSettings.value=placement.value;
+    displayState=displayMode();
+    // Reserve the selected bar even before lyrics load or between vocal cues.
+    bar.hidden = placement.value !== 'bar';
     popup.hidden = placement.value !== 'window';
-    stageText.hidden = placement.value !== 'stage' || !fullscreen;
+    const wordEffects=document.body.classList.contains('word-fireworks')&&lyricsEnabled();
+    stageText.hidden = !previewingLyrics&&!wordEffects&&!(fullscreen&&lyricsEnabled());
     mirror = !bar.hidden ? bar : !popup.hidden ? line : !stageText.hidden ? stageText : null;
-    for (const output of [bar,line,stageText]) output.replaceChildren();
+    if(previewingLyrics&&mirror===stageText)mirror=null;
+    for (const output of [bar,line,stageText])if(output!==stageText||!previewingLyrics)output.replaceChildren();
     if (mirror && !cues.length) {
       mirror.textContent = plain || '';
       mirror.scrollTop = 0;
     }
     painted = lastWord = -1;
-    spans = [];
+    spans = [];stageSpans=[];
     sync();
   }
-  placement.onchange = displayLyrics;
+  document.addEventListener('effectschange',()=>{if(displayState!==displayMode())displayLyrics()});
+  document.addEventListener('lyricdisplayrefresh',displayLyrics);
+  placement.onchange = () => {
+    try{storage.setItem('grand-player-lyric-placement',placement.value)}catch{}
+    if(!lyricsEnabled()){mapping=null;cancelScan()}
+    readLyrics(source,detected);
+    document.dispatchEvent(new Event('lyricvisibilitychange'));
+  };
+  repairToggle.onchange=gapInput.onchange=()=>{
+    gapInput.value=String(gapLimit());
+    try{
+      storage.setItem('grand-player-repair-timing',String(repairToggle.checked));
+      storage.setItem('grand-player-repair-gap',gapInput.value);
+    }catch{}
+    mapping=null;readLyrics(source,detected);
+  };
   get('closeLyrics').onclick = () => { placement.value = 'bar'; displayLyrics(); };
   frameButton.onclick = () => {
     const faded = popup.classList.toggle('ghost');
@@ -155,6 +227,8 @@ function setupTracks({ audio, openTrack, setCover, title }) {
       if (index >= 0) {
         const row = document.createElement('div');
         row.className = 'current';
+        row.dataset.end=cues[index].end+delayMs/1000;
+        row.dataset.cueStart=cues[index].start+delayMs/1000;
         for (const part of cues[index].parts) {
           const span = document.createElement('span');
           span.textContent = part.word;
@@ -164,22 +238,19 @@ function setupTracks({ audio, openTrack, setCover, title }) {
           span.title = 'Seek to ' + clock(part.start);
           row.append(span);
         }
-        const previous = cues[index-1], next = cues[index+1];
-        if (previous && cues[index].start - previous.end < 4) words.append(contextLine(previous));
         words.append(row);
-        if (next && next.start - cues[index].end < 4) words.append(contextLine(next));
         words.scrollTop = 0;
       }
     }
-    if (mirror && painted !== index) {
+    if ((mirror||!stageText.hidden) && painted !== index) {
       painted = index;
-      mirror.replaceChildren();
-      spans = [];
+      mirror?.replaceChildren();
+      if(mirror!==stageText&&!previewingLyrics)stageText.replaceChildren();
+      spans = [];stageSpans=[];
       if (index >= 0) {
         const row = words.querySelector('.current').cloneNode(true);
-        mirror.append(row);
-        spans = [...row.children];
-        mirror.scrollTop = 0;
+        if(mirror){mirror.append(row);spans=[...row.children];mirror.scrollTop=0}
+        if(!stageText.hidden&&mirror!==stageText&&!previewingLyrics){const stageRow=row.cloneNode(true);stageText.append(stageRow);stageSpans=[...stageRow.children]}
       }
     }
     if (index < 0) return;
@@ -187,7 +258,7 @@ function setupTracks({ audio, openTrack, setCover, title }) {
     const singing = parts.findLastIndex(part => part.start <= time && (part.end === undefined || time < part.end));
     if (singing === lastWord) return;
     lastWord = singing;
-    for (const targets of [words.querySelector('.current').children, spans]) {
+    for (const targets of [words.querySelector('.current').children, spans,stageSpans]) {
       for (const span of targets) span.classList.remove('lit','sing');
       const span = targets[singing];
       if (!span) continue;
@@ -217,6 +288,21 @@ function setupTracks({ audio, openTrack, setCover, title }) {
     if (done) track.transcript = parts;
     readLyrics(track.lyrics,parts || track.transcript);
   });
+  function updateLyricActions(){
+    const button=get('generateLyrics'),hasLyrics=!!get('lyricText').value.trim();
+    button.hidden=hasLyrics&&!recognizer.busy;button.disabled=scan.disabled;
+    button.textContent=recognizer.busy?'Cancel generation':'Generate lyrics';
+    const status=get('generateStatus');status.hidden=button.hidden;
+    status.textContent=get('scanStatus').textContent;
+  }
+  get('generateLyrics').onclick=()=>{
+    if(!lyricsEnabled()){placement.value='bar';placement.dispatchEvent(new Event('change'));}
+    scan.click();updateLyricActions();
+  };
+  const scanObserver=new MutationObserver(updateLyricActions);
+  scanObserver.observe(scan,{attributes:true,attributeFilter:['disabled'],childList:true,subtree:true,characterData:true});
+  scanObserver.observe(get('scanStatus'),{childList:true,subtree:true,characterData:true});
+  updateLyricActions();
   function cancelScan() {
     if (recognizer.busy) {
       recognizer.stop('Scan cancelled.');
@@ -230,7 +316,7 @@ function setupTracks({ audio, openTrack, setCover, title }) {
   function scanIfNeeded(track) {
     // Playback can start before the tag reader returns saved timing or a sidecar.
     if (track.lyrics === undefined || (auto.value === 'during' && !started)) return;
-    if (track === current && auto.value !== 'manual' && needsTiming &&
+    if (track === current && lyricsEnabled() && !source.trim() && auto.value !== 'manual' && needsTiming &&
         !track.transcript && /[.]mp3$/i.test(track.file.name)) {
       attempted = true;
       get('timing').textContent = 'Scanning vocals';
@@ -239,7 +325,10 @@ function setupTracks({ audio, openTrack, setCover, title }) {
   }
   scan.onclick = () => {
     if (recognizer.busy) cancelScan();
-    else if (current) { attempted = true; recognizer.start(current); }
+    else if(current&&source.trim()){
+      repairToggle.checked=true;mapping=null;readLyrics(source,detected);
+    }
+    else if (current&&lyricsEnabled()) { attempted = true; recognizer.start(current); }
   };
   auto.onchange = () => {
     if (auto.value === 'manual') {
@@ -270,7 +359,7 @@ function setupTracks({ audio, openTrack, setCover, title }) {
     if (current) current.cover = blob;
     setCover(blob);
   }
-  get('cover').onclick = get('chooseArt').onclick = () => get('art').click();
+  get('uploadArt').onclick = get('chooseArt').onclick = () => get('art').click();
   get('art').onchange = event => {
     const [image] = event.target.files;
     event.target.value = '';
@@ -286,10 +375,11 @@ function setupTracks({ audio, openTrack, setCover, title }) {
     item.track ??= saved || { file, key: file.name + ':' + file.size + ':' + file.lastModified };
     started = attempted = false;
     const track = current = item.track;
+    if(item.cover!==undefined&&track.cover===undefined)track.cover=item.cover;
     if (item.url && sidecar) get('scanStatus').textContent = 'Word timing from the song’s LRC file';
     if (item.info) track.info = item.info;
     let savedDelay = 0;
-    try { savedDelay = Number(localStorage.getItem(offsetKey())); } catch { /* Storage unavailable. */ }
+    try { savedDelay = Number(storage.getItem(offsetKey())); } catch { /* Storage unavailable. */ }
     adjust(savedDelay, false);
     if (track.transcript) get('scanStatus').textContent = track.transcript.length + ' words detected';
     get('save').disabled = true;
@@ -343,15 +433,8 @@ function setupTracks({ audio, openTrack, setCover, title }) {
     });
   }
 
-  let database;
   function store(mode, operation) {
-    database ??= new Promise((resolve, reject) => {
-      const request = indexedDB.open('grand-music-player', 1);
-      request.onupgradeneeded = () => request.result.createObjectStore('songs', { keyPath: 'key' });
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
-    });
-    return database.then(db => new Promise((resolve, reject) => {
+    return openPlayerDatabase().then(db => new Promise((resolve, reject) => {
       const tx = db.transaction('songs', mode);
       const request = operation(tx.objectStore('songs'));
       tx.oncomplete = () => resolve(request.result);
@@ -410,18 +493,19 @@ function setupTracks({ audio, openTrack, setCover, title }) {
     const input = get(name);
     const key = 'grand-player-' + name;
     try {
-      const value = localStorage.getItem(key);
+      const value = storage.getItem(key);
       if (value && (input.type !== 'select-one' || [...input.options].some(o => o.value === value))) input.value = value;
     } catch { /* Preferences are optional. */ }
     input.oninput = () => {
       apply(input);
-      try { localStorage.setItem(key,input.value); } catch { /* Session only. */ }
+      try { storage.setItem(key,input.value); } catch { /* Session only. */ }
     };
     apply(input);
   }
 
   return {
     select, sync, lyricAt, lyricStart,
+    setArtwork(item,blob){if(!item)return;if(!Object.hasOwn(item,'originalCover'))item.originalCover=item.track?.cover??item.cover??null;item.cover=blob;item.track??=item.saved||{file:item.file,key:item.file.name+':'+item.file.size+':'+item.file.lastModified};item.track.cover=blob;if(current===item.track)setCover(blob);document.dispatchEvent(new Event('playerartworkchange'));},
     songTitle: () => current?.songTitle || title.textContent,
     ready(file) { if (current?.file === file) scan.disabled = get('save').disabled = false; },
     failed() { recognizer.stop(); scan.disabled = true; mapping = null; current = null; get('save').disabled = true; readLyrics(); setCover(null); }

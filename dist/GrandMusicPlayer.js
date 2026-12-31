@@ -1,5 +1,5 @@
-// Grand Music Player JS — a local file player with one reusable audio element.
-window.GrandMusicPlayer = function({ audio = new Audio(), target } = {}) {
+// Grand Music Player JS v0.2.0 — a local file player with one reusable audio element.
+window.GrandMusicPlayer = function({ audio = new Audio(), target, askToPlayOnLoad = false, startMusicMessage } = {}) {
   audio.controls = true;
   let url = null;
 
@@ -69,6 +69,7 @@ window.GrandMusicPlayer = function({ audio = new Audio(), target } = {}) {
   }
   const lifecycle = new AbortController();
   const events = { signal: lifecycle.signal };
+  const startPrompt=window.GrandMusicPlayer.promptOnLoad(audio,{enabled:askToPlayOnLoad===true,message:startMusicMessage});
   audio.addEventListener('play', () => {
     if (analyser || listeners.size) getAnalyser();
   }, events);
@@ -94,7 +95,7 @@ window.GrandMusicPlayer = function({ audio = new Audio(), target } = {}) {
     audio.src = next;
     audio.dispatchEvent(new CustomEvent('trackchange', { detail: { file } }));
     if (url !== next) return false;
-    if (!autoplay) {
+    if (!autoplay || startPrompt.pending) {
       audio.load();
       return true;
     }
@@ -140,6 +141,7 @@ window.GrandMusicPlayer = function({ audio = new Audio(), target } = {}) {
   function destroy() {
     if (lifecycle.signal.aborted) return;
     lifecycle.abort();
+    startPrompt.destroy();
     clear();
     cancelAnimationFrame(frame);
     listeners.clear();
@@ -150,3 +152,31 @@ window.GrandMusicPlayer = function({ audio = new Audio(), target } = {}) {
 
   return { audio, play, clear, getAnalyser, onBeat, destroy };
 };
+
+// One explicit opt-in per page load; declining never starts playback.
+window.GrandMusicPlayer.promptOnLoad=function(audio,{enabled=false,message='This page is best viewed with the music designed for it. Would you like to hear the song?',onStart=()=>audio.play()}={}){
+  let pending=enabled===true,dialog,finished=false;
+  const lifecycle=new AbortController(),events={signal:lifecycle.signal};
+  function finish(){pending=false;finished=true;dialog?.close();dialog?.remove();lifecycle.abort();}
+  function show(){
+    if(!pending||finished||dialog||!audio.src)return;
+    if(!document.getElementById('grand-music-prompt-style')){const style=document.createElement('style');style.id='grand-music-prompt-style';style.textContent='.music-start-prompt::backdrop{background:rgba(2,6,18,.72);backdrop-filter:blur(3px)}';document.head.append(style);}
+    dialog=document.createElement('dialog');dialog.className='music-start-prompt';dialog.setAttribute('aria-label','Start music?');
+    Object.assign(dialog.style,{maxWidth:'min(400px,90vw)',padding:'24px',border:'1px solid #8298bb',borderRadius:'14px',background:'#11182b',color:'#edf3ff',font:'15px/1.5 system-ui',boxShadow:'0 20px 80px #0009'});
+    dialog.innerHTML='<h2 style="margin:0 0 8px;font-size:21px">Start music?</h2><p class="music-start-message"></p><p class="music-prompt-hint">Choose Start music or Not now to continue.</p><p class="start-music-status" role="status"></p><div style="display:flex;gap:10px"><button type="button" class="start-music">Start music</button><button type="button" class="skip-music">Not now</button></div>';
+    dialog.querySelector('.music-start-message').textContent=typeof message==='string'&&message.trim()?message:'This page is best viewed with the music designed for it. Would you like to hear the song?';
+    document.body.append(dialog);
+    for(const button of dialog.querySelectorAll('button'))Object.assign(button.style,{padding:'10px 16px',border:'1px solid #8298bb',borderRadius:'7px',background:'#28334b',color:'#edf3ff',font:'600 14px system-ui',cursor:'pointer'});
+    dialog.querySelector('.start-music').onclick=async()=>{
+      pending=false;const start=dialog.querySelector('.start-music');start.disabled=true;
+      try{await onStart();finish();}catch{if(!dialog?.isConnected)return;dialog.querySelector('.start-music-status').textContent='Music could not start. Try again, or choose Not now.';start.disabled=false;}
+    };
+    dialog.querySelector('.skip-music').onclick=finish;
+    dialog.addEventListener('cancel',event=>{event.preventDefault();finish();});
+    dialog.showModal();dialog.querySelector('.skip-music').focus();
+  }
+  if(pending){audio.pause();audio.addEventListener('loadedmetadata',show,events);audio.addEventListener('canplay',show,events);audio.addEventListener('loadstart',show,events);queueMicrotask(show);}
+  return {get pending(){return pending;},destroy(){pending=false;finished=true;dialog?.remove();lifecycle.abort();}};
+};
+
+window.GrandMusicPlayer.version = '0.2.0';

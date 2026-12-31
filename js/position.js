@@ -1,9 +1,10 @@
 // Keep a dragged window reachable as panels open and the viewport changes.
 function movePlayer(element, key = 'grand-player-position') {
   const handle = element.querySelector('header');
-  let drag, position;
+  const storage=window.grandPlayerPreferences||localStorage;
+  let drag, position,suppressClickUntil=0;
   try {
-    const stored = key && JSON.parse(localStorage.getItem(key));
+    const stored = key && JSON.parse(storage.getItem(key));
     if (Number.isFinite(stored?.x) && Number.isFinite(stored?.y)) position = stored;
   } catch { /* The player can also move without storage. */ }
 
@@ -18,7 +19,7 @@ function movePlayer(element, key = 'grand-player-position') {
   }
   function remember() {
     if (!key) return;
-    try { localStorage.setItem(key, JSON.stringify(position)); }
+    try { storage.setItem(key, JSON.stringify(position)); }
     catch { /* Session only. */ }
   }
   function centre() {
@@ -31,29 +32,31 @@ function movePlayer(element, key = 'grand-player-position') {
   }
   function clamp() {
     if (!position || document.body.classList.contains('showtime')) return;
+    if(document.body.dataset.playerPlacement==='inline'||document.body.classList.contains('player-maximized'))return;
     if (element.id === 'workspace' && document.body.classList.contains('minimized')) return;
     place(position);
   }
 
   function locked() {
-    return element.id !== 'floatingLyrics' && (document.body.classList.contains('showtime') ||
+    if(element.id==='effectsWindow'&&window.grandVisualizationPlacement?.enabled)return true;
+    return element.id !== 'floatingLyrics' && (document.body.dataset.playerPlacement==='inline' || document.body.classList.contains('showtime') || document.body.classList.contains('player-maximized') ||
       (element.id === 'workspace' && document.body.classList.contains('minimized')));
   }
-  handle.onpointerdown = event => {
-    if (locked()) return;
-    if (!event.isPrimary || event.button !== 0 || event.target.closest('button')) return;
-    const box = element.getBoundingClientRect();
-    drag = { id: event.pointerId, x: event.clientX - box.left, y: event.clientY - box.top };
-    event.preventDefault();
-    handle.setPointerCapture(event.pointerId);
+  element.onpointerdown = event => {
+    if(locked()||event.isPrimary===false||event.button!==0)return;
+    if(event.target.closest('input,textarea,select,a,[contenteditable=true],.player-dock-panel,#resizeEffects'))return;
+    if(event.target.closest('button')&&!event.target.closest('#cover'))return;
+    const box=element.getBoundingClientRect();drag={id:event.pointerId,x:event.clientX-box.left,y:event.clientY-box.top,startX:event.clientX,startY:event.clientY};
   };
-  handle.onpointermove = event => {
-    if (drag?.id === event.pointerId) place({ x: event.clientX - drag.x, y: event.clientY - drag.y });
+  element.onpointermove=event=>{
+    if(drag?.id!==event.pointerId)return;
+    if(!drag.moved&&Math.hypot(event.clientX-drag.startX,event.clientY-drag.startY)<5)return;
+    if(!drag.moved){drag.moved=true;handle.setPointerCapture(event.pointerId);element.classList.add('player-dragging');}
+    event.preventDefault();place({x:event.clientX-drag.x,y:event.clientY-drag.y});if(element.id==='workspace')window.playerMaximize?.previewEdge(event.clientX,event.clientY);
   };
-  handle.onlostpointercapture = () => {
-    drag = null;
-    if (position) remember();
-  };
+  function endDrag(event){if(!drag||event?.pointerId!==undefined&&event.pointerId!==drag.id)return;const moved=drag.moved;drag=null;element.classList.remove('player-dragging');if(moved){suppressClickUntil=Date.now()+350;if(position)remember();}if(element.id==='workspace')window.playerMaximize?.commitEdge(!moved||event?.type==='pointercancel');}
+  element.onpointerup=element.onpointercancel=element.onlostpointercapture=handle.onlostpointercapture=endDrag;
+  element.addEventListener('click',event=>{if(event.detail&&Date.now()<suppressClickUntil){event.preventDefault();event.stopImmediatePropagation();}},true);
   handle.ondblclick = event => { if (!event.target.closest('button') && !locked()) centre(); };
   handle.onkeydown = event => {
     if (locked()) return;
@@ -107,61 +110,38 @@ function setupEffectsWindow(view) {
 
 // Both maximize buttons control the same layout. The browser may decline
 // native fullscreen (for example inside an embed), so the layout also fits a tab.
-function setupSplitView(queue) {
-  const workspace = byId('workspace');
-  const view = byId('effectsWindow');
-  const full = byId('fullShow');
-  const buttons = [byId('expand'), byId('expandEffects')];
-  const enterPath = buttons[0].querySelector('path').getAttribute('d');
-  const restorePath = 'M10 5v5H5m14 0h-5V5m0 14v-5h5M5 14h5v5';
-  let active = false;
+function setupFullscreenIdle(workspace,isActive,{revealOnActivity=true}={}) {
+  const main=workspace.querySelector('main');let timer,lastPointer,hidden=false;
+  function hide(){
+    if(!isActive()||document.hidden)return;
+    if(document.querySelector('dialog[open],:popover-open')){timer=setTimeout(hide,5000);return;}
+    if(main.contains(document.activeElement))document.activeElement.blur();
+    hidden=true;document.body.classList.add('controls-idle');main.inert=true;
+  }
+  function refresh(){clearTimeout(timer);hidden=false;document.body.classList.remove('controls-idle');main.inert=false;if(isActive()&&!document.hidden)timer=setTimeout(hide,5000);}
+  function activity(event){if(!revealOnActivity&&(hidden||!main.contains(event.target)))return;refresh();}
+  function pointermove(event){
+    if(Number.isFinite(event.clientX)&&Number.isFinite(event.clientY)){if(lastPointer&&lastPointer.x===event.clientX&&lastPointer.y===event.clientY)return;lastPointer={x:event.clientX,y:event.clientY};}activity(event);
+  }
+  function focusin(event){if(event.target!==document.body&&event.target!==document.documentElement)activity(event);}
+  function visibility(){clearTimeout(timer);if(document.hidden)return;if(revealOnActivity||!hidden||!isActive())refresh();}
+  const events=['pointerdown','keydown'];
+  document.addEventListener('pointermove',pointermove,{passive:true});document.addEventListener('focusin',focusin);
+  for(const name of events)document.addEventListener(name,activity,{passive:true});document.addEventListener('visibilitychange',visibility);
+  function destroy(){clearTimeout(timer);main.inert=false;document.body.classList.remove('controls-idle');for(const name of events)document.removeEventListener(name,activity);document.removeEventListener('pointermove',pointermove);document.removeEventListener('focusin',focusin);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',pagehide);window.removeEventListener('pageshow',visibility);}
+  function pagehide(event){if(event.persisted)clearTimeout(timer);else destroy();}
+  window.addEventListener('pagehide',pagehide);window.addEventListener('pageshow',visibility);
+  return {refresh,reveal:refresh,destroy};
+}
 
-  function layout(on) {
-    if (active === on) return;
-    active = on;
-    document.body.classList.toggle('showtime', on);
-    if (on && panel.classList.contains('mini')) byId('mini').click();
-    queue.split(on);
-    view.hidden = !on && byId('stage').hidden;
-    full.checked = on && !full.disabled;
-    visuals.scope();
-    for (const button of buttons) {
-      describe(button, on ? 'Restore floating windows' : 'Full-screen visualizer');
-      button.setAttribute('aria-pressed',String(on));
-      button.querySelector('path').setAttribute('d',on ? restorePath : enterPath);
-    }
-    if (on) {
-      workspace.querySelector('main').scrollTop = 0;
-      if (largeSpectrum.hidden === false) spectrum();
-    }
-    // Reset the viewport clamps on a return to the floating desktop.
-    window.dispatchEvent(new Event('resize'));
-  }
-  function toggle(on) {
-    layout(on);
-    if (on) {
-      document.documentElement.requestFullscreen?.().catch(() => {
-        // The split view also works without the browser's fullscreen permission.
-      });
-    } else if (document.fullscreenElement === document.documentElement) {
-      document.exitFullscreen().catch(() => {});
-    }
-  }
-  for (const button of buttons) button.onclick = () => toggle(!active);
-  full.onchange = () => toggle(full.checked);
-  document.addEventListener('fullscreenchange', () => {
-    if (!document.fullscreenElement && active) layout(false);
+function setupSplitView(queue) {
+  const manager=window.playerMaximize,full=byId('fullShow'),view=byId('effectsWindow');
+  for(const button of [byId('expand'),byId('expandEffects')]){button.title=button.ariaLabel='Maximize player';button.onclick=()=>manager.choose();}
+  full.onchange=()=>full.checked?manager.choose():manager.set(false);
+  document.addEventListener('playerlayoutchange',()=>{
+    full.checked=manager.active&&!full.disabled;visuals.scope();
+    view.hidden=byId('stage').hidden;document.dispatchEvent(new Event('lyricdisplayrefresh'));
   });
-  document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && active) toggle(false);
-  });
-  document.addEventListener('effectschange', () => {
-    // Turning off the last engine exits the show. A deliberate maximize
-    // with both presets off still offers the music meter on the right.
-    if (active && full.disabled) toggle(false);
-    else if (active && !full.checked) {
-      full.checked = true;
-      visuals.scope();
-    }
-  });
+  document.addEventListener('effectschange',()=>{view.hidden=byId('stage').hidden;full.checked=manager.active&&!full.disabled;visuals.scope();});
+  if(typeof setupDisplaySelection==='function')setupDisplaySelection({player,visuals,status:message=>{byId('displayAccessStatus').textContent=message;}});
 }

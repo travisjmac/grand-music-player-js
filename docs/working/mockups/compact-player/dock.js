@@ -1,5 +1,5 @@
 // The handle is the only pointer entry point to the transport.
-{
+(()=>{
   const dock=document.getElementById('flow');
   const handle=dock.querySelector('.dock-handle');
   const footer=dock.querySelector('.flow-footer');
@@ -53,4 +53,4 @@
   });
   new MutationObserver(()=>{if(region.hidden)expand(false)}).observe(region,{attributes:true,attributeFilter:['hidden']});
   expand(false);
-}
+})();

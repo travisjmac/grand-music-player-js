@@ -1,0 +1,82 @@
+/* The supplied reduced deck: cover left, spectrum/seek centre, icons above volume. */
+body[data-player-layout=slimline]:not(.minimized) #workspace>main{width:min(650px,calc(100vw - 24px));max-width:none;max-height:none;overflow:visible}
+body[data-player-layout=slimline]:not(.minimized) #player{width:100%;padding:4px;border-radius:14px;min-height:0}
+body[data-player-layout=slimline]:not(.minimized) #player>.tabs{display:none}
+body[data-player-layout=slimline]:not(.minimized) #player .deck{display:grid;grid-template-columns:100px 128px minmax(60px,1fr) 160px;grid-template-rows:18px 23px 25px 34px;column-gap:12px;padding:12px;border-radius:0 0 10px 10px}
+body[data-player-layout=slimline]:not(.minimized) #player :is(.display,.lcd,.transport){display:contents}
+body[data-player-layout=slimline]:not(.minimized) #player #cover{position:relative;inset:auto;grid-area:1/1/5/2;width:100px;height:100px;aspect-ratio:1;background:linear-gradient(135deg,#291651,#0b2441);border:1px solid #070816;border-radius:9px;box-shadow:inset 0 2px 7px #0008}
+body[data-player-layout=slimline]:not(.minimized) #player .info{position:static;inset:auto;grid-area:1/2/2/5;align-self:start;font-size:10px}
+body[data-player-layout=slimline]:not(.minimized) #player #title{position:static;inset:auto;grid-area:2/2/3/4;font-size:12px;line-height:20px;white-space:nowrap;text-align:left;align-self:start;text-shadow:none}
+body[data-player-layout=slimline]:not(.minimized) #player #spectrum{position:static;inset:auto;grid-area:3/2/4/4;width:100%;height:25px;align-self:end;opacity:1}
+body[data-player-layout=slimline]:not(.minimized) #player :is(#screen,#lyricBar){display:none}
+body[data-player-layout=slimline]:not(.minimized) #player .slimline-playback{grid-area:4/2/5/3;display:flex;align-items:center;gap:4px}
+.slimline-playback button{min-height:32px;width:29px;padding:0}
+.slimline-playback :is(#play,#stop) svg{width:17px;height:17px}
+body[data-player-layout=slimline]:not(.minimized) #player #seek{grid-area:4/3/5/4;align-self:center;margin:0;height:30px}
+body[data-player-layout=slimline]:not(.minimized) #player .volume{grid-area:4/4/5/5;display:flex;align-items:center;gap:5px;margin:0;width:100%;height:34px}
+body[data-player-layout=slimline]:not(.minimized) #player #mute{width:25px;min-height:30px;padding:0;flex:none}
+body[data-player-layout=slimline]:not(.minimized) #player #volume{display:block;width:100%;height:28px}
+#slimlineTools{grid-area:2/4/4/5;display:flex;align-items:end;justify-content:space-between;gap:6px;padding-bottom:3px}
+#slimlineTools button,#slimlineTools #effectsToggle{position:relative;inset:auto;display:inline-flex;align-items:center;justify-content:center;width:34px;height:33px;min-height:33px;padding:4px;border:1px solid #ffffff30;border-radius:6px;background:#202a40;box-shadow:inset 0 1px #fff1;color:#dce8fa}
+#slimlineTools svg{width:21px;height:21px}
+#slimlineTools [aria-expanded=true]{border-color:var(--gold);color:var(--gold)}
+#slimlineTools #effectsToggle .effects-light{position:absolute;top:2px;right:2px;width:5px;height:5px;margin:0}
+#slimlineSettings button{display:flex;justify-content:flex-start;width:100%;margin:3px 0;min-height:34px;padding:6px 10px}
+/* Lock the same-width bar over a viewport-width backplate. Popups remain independent. */
+body.player-maximized[data-player-layout=slimline][data-player-edge=bottom]{padding:6px 0 var(--slimline-dock-height,184px);overflow-x:hidden}
+body.player-maximized[data-player-layout=slimline][data-player-edge=bottom]::after{content:'';position:fixed;inset:auto 0 0;height:var(--slimline-dock-height,184px);z-index:28;background:linear-gradient(#283047e8,#101627f5);border-top:1px solid #7b8da64d;box-shadow:0 -8px 30px #0004;backdrop-filter:blur(16px);pointer-events:none;transition:transform .32s,opacity .32s}
+body.player-maximized[data-player-layout=slimline][data-player-edge=bottom] #workspace{inset:auto!important;left:50%!important;bottom:8px!important;width:min(650px,calc(100vw - 24px))!important;height:auto!important;max-height:none!important;transform:translateX(-50%)!important;z-index:30}
+body.player-maximized[data-player-layout=slimline][data-player-edge=bottom] #workspace>main{width:100%!important;height:auto!important;max-height:none!important;overflow:visible}
+body.player-maximized[data-player-layout=slimline][data-player-edge=bottom] #player{min-height:0!important;border-radius:14px}
+body.player-maximized[data-player-layout=slimline][data-player-edge=bottom].controls-idle #workspace{transform:translate(-50%,calc(100% + 16px))!important}
+body.player-maximized[data-player-layout=slimline][data-player-edge=bottom].controls-idle::after{opacity:0;transform:translateY(100%)}
+body[data-player-layout=slimline] .player-dock-panel{border-radius:10px}
+@media(max-width:600px){
+ body[data-player-layout=slimline]:not(.minimized) #player .deck{grid-template-columns:76px 128px minmax(32px,1fr) 142px;column-gap:8px;padding:10px;grid-template-rows:18px 22px 22px 32px}
+ body[data-player-layout=slimline]:not(.minimized) #player #cover{width:76px;height:94px}
+ #slimlineTools{gap:4px}#slimlineTools button,#slimlineTools #effectsToggle{width:32px;height:31px;min-height:31px}
+}
+@media(max-width:430px){
+ body[data-player-layout=slimline]:not(.minimized) #player .deck{grid-template-columns:60px 60px minmax(16px,1fr) 126px;column-gap:6px;padding:8px;grid-template-rows:18px 22px 22px 32px}
+ body[data-player-layout=slimline]:not(.minimized) #player #cover{width:60px;height:94px}
+ body[data-player-layout=slimline]:not(.minimized) #player #title{font-size:10px}
+ body[data-player-layout=slimline]:not(.minimized) #player #spectrum{height:22px}
+ body[data-player-layout=slimline]:not(.minimized) #player .info{font-size:9px}
+ body[data-player-layout=slimline]:not(.minimized) #player #state{font-size:8px}
+ .slimline-playback button{width:28px;min-height:30px}
+ #slimlineTools{gap:3px}#slimlineTools button,#slimlineTools #effectsToggle{width:29px;height:30px;min-height:30px;padding:3px}
+}
+@media(prefers-reduced-motion:reduce){body.player-maximized[data-player-layout=slimline][data-player-edge=bottom]::after{transition:none}}
+
+/* Bottom-locked Slimline loses its title strip and uses the active player theme. */
+body.player-maximized[data-player-layout=slimline][data-player-edge=bottom] #player>header{display:none}
+body.player-maximized[data-player-layout=slimline][data-player-edge=bottom]::after{background:var(--panel);border-top-color:var(--edge)}
+body.player-maximized[data-player-layout=slimline][data-player-edge=bottom]:not(.minimized) #player .deck{grid-template-columns:88px 128px minmax(50px,1fr) 160px;grid-template-rows:16px 20px 22px 30px;padding:8px 12px;border-radius:10px}
+body.player-maximized[data-player-layout=slimline][data-player-edge=bottom]:not(.minimized) #player #cover{width:88px;height:88px}
+body.player-maximized[data-player-layout=slimline][data-player-edge=bottom]:not(.minimized) #player #spectrum{height:22px}
+@media(max-width:430px){
+ body[data-player-layout=slimline]:not(.minimized) #player .deck,body.player-maximized[data-player-layout=slimline][data-player-edge=bottom]:not(.minimized) #player .deck{grid-template-columns:60px minmax(0,1fr) 126px;grid-template-rows:18px 22px 22px 32px 20px;column-gap:6px;padding:8px}
+ body[data-player-layout=slimline]:not(.minimized) #player #cover,body.player-maximized[data-player-layout=slimline][data-player-edge=bottom]:not(.minimized) #player #cover{grid-area:1/1/5/2;width:60px;height:94px}
+ body[data-player-layout=slimline]:not(.minimized) #player .info{grid-area:1/2/2/4}
+ body[data-player-layout=slimline]:not(.minimized) #player #title{grid-area:2/2/3/3}
+ body[data-player-layout=slimline]:not(.minimized) #player #spectrum{grid-area:3/2/4/3}
+ body[data-player-layout=slimline]:not(.minimized) #player #slimlineTools{grid-area:2/3/4/4}
+ body[data-player-layout=slimline]:not(.minimized) #player .slimline-playback{grid-area:4/2/5/3;gap:3px}
+ body[data-player-layout=slimline]:not(.minimized) #player .volume{grid-area:4/3/5/4}
+ body[data-player-layout=slimline]:not(.minimized) #player #seek{grid-area:5/1/6/4;height:20px}
+}
+@media(max-width:360px){
+ body[data-player-layout=slimline]:not(.minimized) #player .deck,body.player-maximized[data-player-layout=slimline][data-player-edge=bottom]:not(.minimized) #player .deck{grid-template-columns:44px minmax(0,1fr) 110px}
+ body[data-player-layout=slimline]:not(.minimized) #player #cover,body.player-maximized[data-player-layout=slimline][data-player-edge=bottom]:not(.minimized) #player #cover{width:44px}
+ .slimline-playback button{width:24px;min-height:28px}#slimlineTools button,#slimlineTools #effectsToggle{width:25px;height:28px;min-height:28px}
+}
+
+/* The bottom strip is borderless; a discreet corner button restores the floating deck. */
+body.player-maximized[data-player-layout=slimline][data-player-edge=bottom]::after{border:0}
+body.player-maximized[data-player-layout=slimline][data-player-edge=bottom] #player{border:0;border-radius:0;box-shadow:none;background:none;padding:4px}
+body.player-maximized[data-player-layout=slimline][data-player-edge=bottom]:not(.minimized) #player .deck{background:none;border-radius:0}
+#slimlineRestore,#slimlineMinimize{position:fixed;z-index:31;right:8px;bottom:calc(var(--slimline-dock-height,130px) - 29px);width:24px;min-height:24px;height:24px;padding:4px;border:0;border-radius:4px;box-shadow:none;background:#ffffff0a;color:inherit;opacity:.65;transition:opacity .2s,transform .32s}
+:is(#slimlineRestore,#slimlineMinimize):hover,:is(#slimlineRestore,#slimlineMinimize):focus-visible{opacity:1;background:#ffffff18}:is(#slimlineRestore,#slimlineMinimize) svg{width:16px;height:16px}
+body.controls-idle :is(#slimlineRestore,#slimlineMinimize){opacity:0;pointer-events:none;transform:translateY(var(--slimline-dock-height,130px))}
+
+#slimlineMinimize{right:36px}

@@ -11,15 +11,28 @@ function scanSong(file) {
 async function decodeLevels(file) {
   const context = new OfflineAudioContext(1, 1, 8000);
   const buffer = await context.decodeAudioData(await file.arrayBuffer());
-  const { duration } = buffer;
-  const samples = buffer.getChannelData(0);
+  return analyzeSongSamples(buffer.getChannelData(0),buffer.sampleRate);
+}
+
+function analyzeSongSamples(samples, sampleRate) {
+  const duration=samples.length/sampleRate;
   const step = 400;
   const levels = [];
+  const voiceLevels = [];
+  // A broad speech band reduces bass influence; it is not vocal separation.
+  const highPass=Math.exp(-2*Math.PI*350/sampleRate),lowPass=1-Math.exp(-2*Math.PI*2300/sampleRate);
+  let high=0,low=0,previous=0;
   for (let i = 0; i < samples.length; i += step) {
-    let sum = 0;
+    let sum = 0,voiceSum=0;
     const end = Math.min(samples.length,i + step);
-    for (let j = i; j < end; j++) sum += samples[j] ** 2;
+    for (let j = i; j < end; j++) {
+      const sample=samples[j];
+      sum += sample ** 2;
+      high=highPass*(high+sample-previous);previous=sample;
+      low+=lowPass*(high-low);voiceSum+=low*low;
+    }
     levels.push(Math.sqrt(sum / (end-i)));
+    voiceLevels.push(Math.sqrt(voiceSum/(end-i)));
   }
   const sorted = levels.slice().sort((a,b) => a-b);
   const loud = sorted[Math.floor(sorted.length * .94)];
@@ -27,7 +40,7 @@ async function decodeLevels(file) {
   const quiet = sorted[Math.floor(sorted.length * .15)];
   const active = [];
   const onsets = [];
-  const tick = step / buffer.sampleRate;
+  const tick = step / sampleRate;
   for (const [index,level] of levels.entries()) {
     if (level > loud * .05) active.push(index);
     if (level > loud * .1 && level > levels[index-1] * 1.3 && level >= levels[index+1]) {
@@ -48,7 +61,32 @@ async function decodeLevels(file) {
     const mean = sum / Math.max(1,to-from);
     return Math.min(1,Math.max(0,(mean - quiet * .8) / (loud - quiet * .8)));
   }
-  return { activity, energy, onsets, end: activity(duration) };
+  function phraseOnset(target,tolerance,minimum=0,maximum=duration) {
+    let best=target,bestScore=0;
+    const first=Math.max(4,Math.ceil(Math.max(minimum,target-tolerance)/tick));
+    const last=Math.min(voiceLevels.length-5,Math.floor(Math.min(maximum,target+tolerance)/tick));
+    for(let i=first;i<=last;i++) {
+      let before=0,after=0;
+      for(let j=1;j<=4;j++){before+=voiceLevels[i-j];after+=voiceLevels[i+j-1]}
+      const lift=(after-before)/4;
+      const distance=Math.abs(i*tick-target)/Math.max(.1,tolerance);
+      const score=lift/(1+distance*distance*.45);
+      if(lift>loud*.025&&score>bestScore){bestScore=score;best=i*tick}
+    }
+    return best;
+  }
+  function phraseEnd(target,tolerance,minimum=0,maximum=duration) {
+    let best=target,bestScore=Infinity;
+    const first=Math.max(3,Math.ceil(Math.max(minimum,target-tolerance)/tick));
+    const last=Math.min(voiceLevels.length-4,Math.floor(Math.min(maximum,target+tolerance)/tick));
+    for(let i=first;i<=last;i++) {
+      let mean=0;for(let j=-3;j<=3;j++)mean+=voiceLevels[i+j]/7;
+      const score=mean*(1+Math.abs(i*tick-target)/Math.max(.1,tolerance)*.3);
+      if(score<bestScore){bestScore=score;best=i*tick}
+    }
+    return best;
+  }
+  return { activity, energy, onsets, phraseOnset, phraseEnd, end: activity(duration) };
 }
 
 // A continuous cadence between section changes, with room for a larger accent.

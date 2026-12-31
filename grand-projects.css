@@ -1,6 +1,6 @@
 .grand-brand { width: min(760px, calc(100vw - 32px)); position: relative; z-index: 2; }
 .grand-brand img { display: block; width: 100%; height: auto; }
-.showtime .grand-brand, .minimized .grand-brand { display: none; }
+.showtime .grand-brand { display: none; }
 nav.grand-projects {
   display: flex;
   position: relative;

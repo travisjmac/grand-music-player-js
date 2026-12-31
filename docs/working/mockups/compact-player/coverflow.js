@@ -1,5 +1,5 @@
 // Cover Flow uses the same audio element as the other website samples.
-{
+(()=>{
   const root = document.querySelector('#flow');
   const tracks = songs;
   const shelf=root.querySelector('.shelf');
@@ -11,9 +11,10 @@
   const phone=matchMedia('(max-width:720px)');
   const perPage=()=>phone.matches?3:5;
   const behavior=()=>matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth';
-  let selected=2,playing=false;
+  let selected=Math.min(2,tracks.length-1),playing=false;
   const cards=tracks.map(([title,file,ext],i)=>{
     const btn=document.createElement('button');
+    btn.dataset.songIndex=i;
     btn.innerHTML='<span class="sleeve"><img alt="" draggable="false"><span class="overlay">'+icon('play')+'</span><span class="playing" aria-hidden="true"><i></i><i></i><i></i></span></span><span class="caption"></span>';
     const img=btn.querySelector('img');
     img.onerror=()=>{img.hidden=true;btn.querySelector('.sleeve').classList.add('fallback')};
@@ -201,9 +202,10 @@
     cards[selected].querySelector('.sleeve').append(meter);
     const title=root.querySelector('.now');
     title.textContent=tracks[selected][0];
-    document.querySelector('.story-copy h1').textContent=title.textContent;
-    document.querySelector('.story-copy p').textContent=document.querySelector('.floating .meta span').textContent;
-    document.querySelector('.story-art img').src=window.inlineTracks[selected].cover;
+    const storyTitle=document.querySelector('.story-copy h1'),storyCopy=document.querySelector('.story-copy p'),storyArt=document.querySelector('.story-art img');
+    if(storyTitle)storyTitle.textContent=title.textContent;
+    if(storyCopy)storyCopy.textContent=document.querySelector('.floating .meta span')?.textContent||'';
+    if(storyArt)storyArt.src=window.inlineTracks[selected].cover;
     const label=root.querySelector('.dock-handle span');
     label.textContent=tracks[selected][0];
     label.title=tracks[selected][0];
@@ -226,7 +228,16 @@
     selected=i;state(!audio.paused);tick(t);paint();reveal(i);
   }};
   layouts.set('flow',controller);
+  controller.select=choose;
+  controller.addTrack=i=>{
+    const track=window.inlineTracks[i],card=document.createElement('button');card.dataset.songIndex=i;card.innerHTML='<span class="sleeve"><img alt="" draggable="false"><span class="overlay">'+icon('play')+'</span><span class="playing" aria-hidden="true"><i></i><i></i><i></i></span></span><span class="caption"></span>';card.querySelector('img').src=track.cover;card.querySelector('.caption').textContent=track.title;card.setAttribute('aria-label','Play '+track.title);card.onclick=()=>choose(i);shelf.append(card);cards.push(card);paint();
+  };
+  controller.refreshCatalog=()=>{
+    while(cards.length>tracks.length)cards.pop().remove();while(cards.length<tracks.length)controller.addTrack(cards.length);
+    cards.forEach((card,index)=>{card.dataset.songIndex=index;card.querySelector('img').src=window.inlineTracks[index].cover;card.querySelector('.caption').textContent=tracks[index][0];card.onclick=()=>choose(index);});selected=Math.min(selected,tracks.length-1);state(!audio.paused);paint();
+  };
   async function choose(i){
+    if(window.grandCoverflowHost){window.grandCoverflowHost.choose(i);reveal(i);return;}
     if(active===controller && i===selected && !audio.paused){reveal(i);audio.pause();return}
     if(i!==selected)pendingTime=0;
     if(active!==controller||selected!==i){
@@ -301,4 +312,4 @@
   fitDock();state(false);tick(0);
   if(shelf.clientWidth)shelf.scrollLeft=selected*stride();
   paint();
-}
+})();

@@ -46,7 +46,7 @@
 #flow .fallback:before,.fallback-art{display:grid;place-items:center;font-size:40px}
 #flow .fallback:before{content:"♫";position:absolute;inset:0}
 main section[hidden]{display:none}
-body header span{display:none}
+#coverflow>header span{display:none}
 .layout-tools{display:flex;justify-content:flex-end;margin:-36px 0 12px}
 #layoutBtn,#modes button{width:auto;border-radius:9px;height:36px;display:flex;gap:9px;align-items:center;padding:0 14px;font:14px "Segoe UI",sans-serif;background:#1c2035;border:1px solid #383c58}
 #layoutBtn strong,#modes [aria-pressed=true]{color:#ffda63}
@@ -84,3 +84,4 @@ body header span{display:none}
 #flow .flow-footer .count{font-size:10px;padding-left:7px}
 }
 @media(max-width:440px){#flow .flow-footer{grid-template-columns:32px minmax(0,1fr) auto auto;gap:3px 6px}#flow .flow-footer .count{display:none}#flow .sound{grid-column:3/5}}
+#flow .sleeve .overlay{transition:opacity 500ms ease;transition-delay:0ms}#flow button:hover .sleeve .overlay{transition-delay:1000ms}#flow button:focus-visible .sleeve .overlay{transition-delay:0ms}

@@ -1,0 +1,20 @@
+{
+  "standard": {
+    "height": 576,
+    "width": 392,
+    "x": 764,
+    "y": 199
+  },
+  "slimline": {
+    "height": 182,
+    "width": 662,
+    "x": 629,
+    "y": 396.5
+  },
+  "coverflow": {
+    "height": 201.15625,
+    "width": 736,
+    "x": 592,
+    "y": 773.84375
+  }
+}

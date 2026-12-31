@@ -1,0 +1,82 @@
+/* Shared palettes for the deck and every player-owned window. Host-page branding is independent. */
+:root{
+ --ui-surface:#171c2d;--ui-raised:#262c42;--ui-field:#0e1321;--ui-button:#2b324a;--ui-hover:#35405a;
+ --ui-border:#53607a;--ui-text:#edf3ff;--ui-muted:#becbe2;--ui-accent:#ffd65a;--ui-accent-ink:#251d0b;
+}
+:root[data-skin=ocean]{--ui-surface:#0c2932;--ui-raised:#123b45;--ui-field:#071d24;--ui-button:#184651;--ui-hover:#205764;--ui-border:#3b6c76;--ui-text:#e6fffa;--ui-muted:#afd4d5;--ui-accent:#65f4d0;--ui-accent-ink:#052b26}
+:root[data-skin=ember]{--ui-surface:#2b151d;--ui-raised:#47242e;--ui-field:#1f1017;--ui-button:#512d37;--ui-hover:#653543;--ui-border:#885766;--ui-text:#fff0e8;--ui-muted:#dfbec1;--ui-accent:#ffa271;--ui-accent-ink:#3b1909}
+:root[data-skin=violet]{--ui-surface:#241730;--ui-raised:#382447;--ui-field:#190f26;--ui-button:#472f59;--ui-hover:#583c6b;--ui-border:#795b92;--ui-text:#f7eeff;--ui-muted:#d3bfdc;--ui-accent:#d0adff;--ui-accent-ink:#291540}
+:root[data-skin=day]{--ui-surface:#f2f6fd;--ui-raised:#e2ebf8;--ui-field:#ffffff;--ui-button:#dce6f5;--ui-hover:#cbdaf0;--ui-border:#9aacc6;--ui-text:#1c2d4a;--ui-muted:#4b617e;--ui-accent:#2a5496;--ui-accent-ink:#ffffff;--gold:#2a5496;--edge:#9aacc6;--panel:linear-gradient(#eef4ff,#dbe6f8)}
+:root[data-skin] :is(#player,.player-dock-panel,.appearance-menu,.visualization-panel,.visualization-menu,#keyboardShortcuts,#lyricSettings,#displayPicker,#playerDockPicker,#trackMenu,#trackDetails){color:var(--ui-text);background:var(--ui-surface);border-color:var(--ui-border)}
+:root[data-skin] #player>.deck{background:var(--panel)}
+:root[data-skin] :is(#player,.player-dock-panel,.visualization-panel)>header,
+:root[data-skin] .player-dock-panel .playlist-toolbar{background:var(--ui-raised);color:var(--ui-text);border-color:var(--ui-border)}
+:root[data-skin] :is(#player,.player-dock-panel,.appearance-menu,.visualization-panel,.visualization-menu,#keyboardShortcuts,#lyricSettings,#displayPicker,#playerDockPicker,#trackMenu,#trackDetails) button{color:var(--ui-text);background:var(--ui-button);border-color:var(--ui-border)}
+:root[data-skin] :is(#player,.player-dock-panel,.appearance-menu,.visualization-panel,.visualization-menu,#keyboardShortcuts,#lyricSettings,#displayPicker,#playerDockPicker,#trackMenu,#trackDetails) button:hover:enabled{color:var(--ui-text);background:var(--ui-hover);filter:none}
+:root[data-skin] :is(#player,.player-dock-panel,.appearance-menu,.visualization-panel,#keyboardShortcuts,#lyricSettings,#displayPicker) :is(button,input,select,textarea):focus-visible{outline-color:var(--ui-accent)}
+:root[data-skin] :is(#player,.player-dock-panel,.appearance-menu,.visualization-panel,#keyboardShortcuts,#lyricSettings,#displayPicker) :is(select,textarea,input[type=number],input[type=text]){color:var(--ui-text);background:var(--ui-field);border-color:var(--ui-border)}
+:root[data-skin] :is(#player,.player-dock-panel,.appearance-menu,.visualization-panel,#keyboardShortcuts,#lyricSettings,#displayPicker) :is(button,select,input[type=number],input[type=text]):disabled{color:var(--ui-muted);background:var(--ui-raised);opacity:.72}
+:root[data-skin] :is(#player,.player-dock-panel,.appearance-menu,.visualization-panel,#keyboardShortcuts,#lyricSettings,#displayPicker) :is(label,output,legend){color:var(--ui-text)}
+:root[data-skin] :is(#player,.player-dock-panel,.appearance-menu,.visualization-panel,#keyboardShortcuts,#lyricSettings,#displayPicker) a{color:var(--ui-accent)}
+:root[data-skin] :is(#player,.player-dock-panel,.appearance-menu,.visualization-panel) .effects{background:transparent}
+:root[data-skin] :is(#player,.player-dock-panel,.appearance-menu,.visualization-panel) footer{background:var(--ui-surface);border-color:var(--ui-border)}
+:root[data-skin] :is(#player,.player-dock-panel,.visualization-panel) :is(#message,#effectNote,#displayAccessStatus,#renderResolutionInfo,#layerSchedule,.layer-instructions,.playlist-drag-hint,.dock-status){color:var(--ui-muted)}
+:root[data-skin] .visualization-panel :is(.layer-controls,#tweaks){border-color:var(--ui-border)}
+:root[data-skin] .visualization-panel :is(#performanceNote,#layerFeedback){color:var(--ui-accent)}
+:root[data-skin] :is(#player,.player-dock-panel,.visualization-panel) :is([aria-selected=true],[aria-pressed=true],.tabs [aria-expanded=true]){background:color-mix(in srgb,var(--ui-accent) 14%,var(--ui-surface));color:var(--ui-accent);border-color:var(--ui-accent)}
+:root[data-skin] #player>.tabs{background:var(--ui-surface)}
+:root[data-skin] #player>.tabs [aria-expanded=true] #total{color:inherit}
+:root[data-skin] .player-dock-panel :is(#open,#add,#save){color:var(--ui-text);background:var(--ui-button);border-color:var(--ui-border)}
+:root[data-skin] .player-dock-panel :is(#playlist,#tracks){color:var(--ui-text)}
+:root[data-skin] .player-dock-panel :is(#playlist,#tracks) li{border-color:color-mix(in srgb,var(--ui-border) 45%,transparent)}
+:root[data-skin] .player-dock-panel :is(#playlist,#tracks) li button{color:var(--ui-text);background:transparent;border-color:transparent}
+:root[data-skin] .player-dock-panel :is(#playlist,#tracks) li button:hover{background:var(--ui-hover)}
+:root[data-skin] .player-dock-panel :is(#playlist,#tracks) li:has([aria-current]){background:color-mix(in srgb,var(--ui-accent) 10%,var(--ui-surface))}
+:root[data-skin] .player-dock-panel :is(#playlist,#tracks) li button[aria-current]{color:var(--ui-accent)}
+:root[data-skin] .player-dock-panel :is(#playlist,#tracks) li::before,:root[data-skin] .player-dock-panel :is(#playlist,#tracks) small{color:var(--ui-muted)}
+:root[data-skin] #player>#extras button{background:var(--ui-button);color:var(--ui-text)}
+:root[data-skin] #player>header :is(h1,button){color:var(--ui-text)}
+:root[data-skin] #player>header button{background:transparent;border-color:transparent}
+:root[data-skin] #player>header button:hover{background:var(--ui-hover)}
+:root[data-skin] #player :is(#mute,#length){color:var(--ui-text)}
+:root[data-skin] #player #play{color:var(--ui-accent)}
+:root[data-skin] #player #cover{background-color:var(--ui-field)}
+:root[data-skin] #player #cover .cover-playback{color:#ffffff}
+/* Photo overlays stay bright on their intentionally dark scrim. */
+:root[data-skin] #player .display .info{color:#ffffff}
+:root[data-skin] #player .display #length{color:#ffffff}
+:root[data-skin] #player .display #state{color:#66f4d8}
+:root[data-skin] #player #lyricBar{color:var(--ui-text);background:var(--ui-field);text-shadow:none}
+:root[data-skin] #player #lyricBar .lit{color:var(--ui-accent)}
+:root[data-skin] #keyboardShortcuts :is(kbd,th,td){border-color:var(--ui-border)}
+:root[data-skin] #keyboardShortcuts kbd{background:var(--ui-raised);color:var(--ui-text)}
+:root[data-skin] #keyboardShortcuts p{color:var(--ui-muted)}
+:root[data-skin] .visualization-menu :is(kbd,.menu-icon){color:var(--ui-muted)}
+:root[data-skin] .visualization-menu [role=separator]{background:var(--ui-border)}
+:root[data-skin] .visualization-menu button[aria-checked=true]{color:var(--ui-accent)}
+/* Slimline exposes its metadata directly on the theme surface, without the cover scrim. */
+:root[data-skin] body[data-player-layout=slimline]:not(.minimized) #player :is(#title,.info,#length){color:var(--ui-text);text-shadow:none}
+:root[data-skin] body[data-player-layout=slimline]:not(.minimized) #player .lcd{background:none;text-shadow:none}
+:root[data-skin] body[data-player-layout=slimline]:not(.minimized) #player #state{color:var(--ui-accent)}
+:root[data-skin] body[data-player-layout=slimline][data-player-edge=bottom].player-maximized #player,
+:root[data-skin] body[data-player-layout=slimline][data-player-edge=bottom].player-maximized #player .deck{background:none}
+:root[data-skin] :is(#slimlineRestore,#slimlineMinimize){color:var(--ui-text);background:color-mix(in srgb,var(--ui-text) 7%,transparent)}
+:root[data-skin] .music-start-prompt{color:var(--ui-text)!important;background:var(--ui-surface)!important;border-color:var(--ui-border)!important}
+:root[data-skin] .music-start-prompt button{color:var(--ui-text)!important;background:var(--ui-button)!important;border-color:var(--ui-border)!important}
+
+:root[data-skin] .visualization-panel input[type=range]:disabled{background:transparent;opacity:.72}
+
+/* Preserve the original Cover Flow geometry while applying the same palette. */
+:root[data-skin] body[data-player-layout=coverflow] #flow{--accent:var(--ui-accent);color:var(--ui-text)}
+:root[data-skin] body[data-player-layout=coverflow] #flow:before{background:var(--ui-surface)}
+:root[data-skin] body[data-player-layout=coverflow] #flow:not(.expanded) .rack:before{background:var(--ui-raised);border-color:var(--ui-border)}
+:root[data-skin] body[data-player-layout=coverflow] #flow .dock-handle{background:var(--ui-button);color:var(--ui-text);border-color:var(--ui-border)}
+:root[data-skin] body[data-player-layout=coverflow] #flow .flow-footer :is(.time,.count){color:var(--ui-muted)}
+:root[data-skin] body[data-player-layout=coverflow] #flow .flow-footer button{background:var(--ui-button);color:var(--ui-text);border-color:var(--ui-border)}
+:root[data-skin] body[data-player-layout=coverflow] #flow .flow-footer .now{background:transparent;color:var(--ui-text);border-color:transparent}
+:root[data-skin] body[data-player-layout=coverflow] #flow.expanded .rack button.arrow{color:var(--ui-text);background:var(--ui-button);border-color:var(--ui-border)}
+:root[data-skin] body[data-player-layout=coverflow] #flow.expanded .rack button.arrow:hover:enabled{background:var(--ui-hover);color:var(--ui-text)}
+:root[data-skin] body[data-player-layout=coverflow] #flow.expanded .rack button.arrow:disabled{background:var(--ui-raised);color:var(--ui-muted)}
+:root[data-skin] .cover-tooltip{background:var(--ui-surface);color:var(--ui-text);border-color:var(--ui-border)}
+
+.music-start-prompt::backdrop{background:#020612b8;backdrop-filter:blur(3px)}.music-start-prompt .music-prompt-hint{font-size:12px;color:var(--ui-muted,#becbe2)}
